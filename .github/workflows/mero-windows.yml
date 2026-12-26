@@ -1,0 +1,62 @@
+name: Mero Windows build
+
+# Builds MeroPDF Editor for Windows on GitHub's own runners: the MSI the wizard installer lives in,
+# and the portable zip. Unsigned for now (no code-signing certificate), so Windows shows its
+# "protected your PC" prompt on the first run of a downloaded copy.
+on:
+  workflow_dispatch:
+    inputs:
+      arch:
+        description: "Architecture"
+        type: choice
+        options: [x64, arm64]
+        default: x64
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mero-windows-${{ github.ref }}-${{ inputs.arch }}
+  cancel-in-progress: true
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: mero-windows-${{ inputs.arch }}
+
+      - name: WiX 5 (the MSI toolchain)
+        shell: pwsh
+        run: |
+          dotnet tool install --global wix --version 5.0.2
+          "$env:USERPROFILE\.dotnet\tools" | Out-File -FilePath $env:GITHUB_PATH -Append -Encoding utf8
+
+      - name: Build the MSI and the portable zip
+        shell: pwsh
+        run: ./packaging/windows/package.ps1 -Arch ${{ inputs.arch }}
+
+      - name: Report what was built
+        shell: pwsh
+        run: |
+          Get-ChildItem dist/release | Format-Table Name, Length
+          $cli = Get-ChildItem -Recurse -Filter pdfcraft-cli.exe | Select-Object -First 1
+          & $cli.FullName --version
+          $app = Get-ChildItem -Recurse -Filter pdfcraft.exe | Select-Object -First 1
+          $b = [System.IO.File]::ReadAllBytes($app.FullName)
+          $pe = [BitConverter]::ToInt32($b, 0x3C)
+          "app machine 0x{0:X} subsystem {1}" -f [BitConverter]::ToUInt16($b, $pe + 4), [BitConverter]::ToUInt16($b, $pe + 0x5C)
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mero-windows-${{ inputs.arch }}
+          path: |
+            dist/release/*.msi
+            dist/release/*.zip
+          if-no-files-found: error
