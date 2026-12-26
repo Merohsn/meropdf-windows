@@ -7980,7 +7980,7 @@ fn scripts_in_an_xfa_form_see_the_xfa_plugin_installed() {
     assert_eq!((o.error, o.result.as_deref()), (None, Some("undefined number 3.5")));
 }
 
-/// #3940: a document-level script that defines the helper and then calls a method PdfCraft lacks
+/// #3940: a document-level script that defines the helper and then calls a method MeroPDF Editor lacks
 /// (an Acrobat form copying a button icon at open) left every calculated field blank. The
 /// helper stays defined, the form calculates, and the error is reported once.
 #[test]
@@ -13590,7 +13590,7 @@ fn certified_xfa(original: &[u8]) -> Arc<Vec<u8>> {
 }
 
 /// What opening an XFA form writes (its layout, the values from its data, its open scripts) is
-/// PdfCraft's own working revision, not a change to the file: a certified government form
+/// MeroPDF Editor's own working revision, not a change to the file: a certified government form
 /// opened untouched is not "altered since it was signed" (#2759). Once the user changes it, or
 /// saves, the file Save writes is what is judged, open-time revisions included.
 #[test]

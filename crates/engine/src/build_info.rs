@@ -69,7 +69,7 @@ pub fn about_text(
     let renderer = clean(renderer).unwrap_or(RENDERER_UNKNOWN);
     let machine = [clean(Some(os)), clean(Some(arch))].into_iter().flatten().collect::<Vec<_>>().join(" ");
     let machine = if machine.is_empty() { OS_UNKNOWN } else { &machine };
-    format!("PdfCraft {version}\nOS: {machine}\nRenderer: {renderer}")
+    format!("MeroPDF Editor {version}\nOS: {machine}\nRenderer: {renderer}")
 }
 
 /// [`about_text`] for this build's label and this machine, over the version, commit, date and renderer the
@@ -161,8 +161,8 @@ mod tests {
         let bare = about_text("0.7.1", None, None, None, "linux", "aarch64", None);
         assert!(in_order(&bare, &["PdfCraft 0.7.1\n", "OS: linux aarch64", "Renderer: unknown"]), "{bare}");
         assert!(!bare.contains('('), "{bare}");
-        assert!(about_text("1", None, Some(" "), Some("2026-12-02"), "linux", "x", Some(" ")).starts_with("PdfCraft 1 (built 2026-12-02)\n"));
-        assert!(about_text("1", None, Some("abc"), None, "linux", "x", None).starts_with("PdfCraft 1 (abc)\n"));
+        assert!(about_text("1", None, Some(" "), Some("2026-12-02"), "linux", "x", Some(" ")).starts_with("MeroPDF Editor 1 (built 2026-12-02)\n"));
+        assert!(about_text("1", None, Some("abc"), None, "linux", "x", None).starts_with("MeroPDF Editor 1 (abc)\n"));
         assert!(renderer_wgpu("llvmpipe", "Vulkan", "Cpu", true).starts_with("Software, llvmpipe"));
     }
 

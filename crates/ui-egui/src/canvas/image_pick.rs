@@ -196,7 +196,7 @@ mod picture_tests {
         let mut h = Harness::builder().with_size(egui::vec2(1400.0, 900.0)).build_eframe(move |cc| {
             crate::PdfCraftApp::install_runtime(&cc.egui_ctx);
             {
-                let host = Host::builder(AppInfo { id: "pdfcraft", name: "PdfCraft", version: "0" }).jobs(host_jobs).build();
+                let host = Host::builder(AppInfo { id: "pdfcraft", name: "MeroPDF Editor", version: "0" }).jobs(host_jobs).build();
                 let services = crate::AppServices::new(
                     Wake::none(),
                     craft::platform::clipboard::Clipboard::new(craft::platform::clipboard::SystemClipboard::new()),
@@ -347,13 +347,13 @@ pub(crate) fn show_picked(ui: &mut egui::Ui, body: &PageBody<'_>, session: &Page
 pub(crate) fn safe_name(s: &str) -> String {
     let cleaned: String = s.chars().map(|c| if c.is_control() || r#"/\:*?"<>|"#.contains(c) { '_' } else { c }).take(80).collect();
     let cleaned = cleaned.trim().trim_matches('.').to_string();
-    if cleaned.is_empty() { "PdfCraft".into() } else { cleaned }
+    if cleaned.is_empty() { "MeroPDF Editor".into() } else { cleaned }
 }
 
 /// The per-user folder that holds the file of the last Copy Image in Original Format: `Clipboard`
 /// in the portable data folder in portable mode ([`crate::settings::portable_dir`]), otherwise the platform's
-/// per-user cache folder: `~/Library/Caches/PdfCraft/Clipboard` (macOS),
-/// `%LOCALAPPDATA%\PdfCraft\Clipboard` (Windows), or `$XDG_CACHE_HOME/pdfcraft/clipboard` /
+/// per-user cache folder: `~/Library/Caches/MeroPDF Editor/Clipboard` (macOS),
+/// `%LOCALAPPDATA%\MeroPDF Editor\Clipboard` (Windows), or `$XDG_CACHE_HOME/pdfcraft/clipboard` /
 /// `~/.cache/pdfcraft/clipboard` (others). Never the shared temporary folder, where another user
 /// could plant a link or a folder of their own.
 #[cfg(not(target_arch = "wasm32"))]
@@ -366,7 +366,7 @@ fn clipboard_dir() -> Option<std::path::PathBuf> {
     if cfg!(target_os = "macos") {
         env("HOME").map(|h| h.join("Library/Caches/PdfCraft/Clipboard"))
     } else if cfg!(windows) {
-        env("LOCALAPPDATA").map(|d| d.join("PdfCraft").join("Clipboard"))
+        env("LOCALAPPDATA").map(|d| d.join("MeroPDF Editor").join("Clipboard"))
     } else {
         env("XDG_CACHE_HOME").or_else(|| env("HOME").map(|h| h.join(".cache"))).map(|d| d.join("pdfcraft/clipboard"))
     }
@@ -387,7 +387,7 @@ fn is_copied_image_name(name: &str) -> bool {
 }
 
 /// Makes `dir` (a real folder, not a link, owned by us and private to us on Unix), removes the
-/// earlier copies PdfCraft wrote there, and writes `bytes` as a new file `name`. Links are never
+/// earlier copies MeroPDF Editor wrote there, and writes `bytes` as a new file `name`. Links are never
 /// followed and nothing else in the folder is touched.
 #[cfg(not(target_arch = "wasm32"))]
 fn write_clipboard_file(dir: &std::path::Path, name: &str, bytes: &[u8]) -> Result<std::path::PathBuf, String> {
@@ -428,7 +428,7 @@ fn write_clipboard_file(dir: &std::path::Path, name: &str, bytes: &[u8]) -> Resu
     Ok(path)
 }
 
-impl PdfCraftApp {
+impl MeroPDF EditorApp {
     /// ⌘C / Ctrl+C with a picture picked and no text selected: copies the picture in its original format. The document
     /// may have changed since the click: the same picture must still be there, else it is let go. Returns whether
     /// there was a picked picture to copy.
@@ -470,14 +470,14 @@ impl PdfCraftApp {
         }
     }
 
-    /// Writes `bytes` to PdfCraft's private clipboard folder ([`clipboard_dir`]), replacing the
+    /// Writes `bytes` to MeroPDF Editor's private clipboard folder ([`clipboard_dir`]), replacing the
     /// previous copy, and puts that file on the system clipboard, where it is newer than any copied
     /// pages.
     #[cfg(not(target_arch = "wasm32"))]
     fn put_file_on_clipboard(&mut self, name: &str, bytes: &[u8]) -> Result<(), String> {
         let dir = clipboard_dir().ok_or("there is no folder for the copied file")?;
         let files = vec![write_clipboard_file(&dir, name, bytes)?];
-        // PLAN: assumed `PdfCraftApp.clipboard: craft::platform::clipboard::Clipboard` (pdf-hub-w1, the services given to `with_host`)
+        // PLAN: assumed `MeroPDF EditorApp.clipboard: craft::platform::clipboard::Clipboard` (pdf-hub-w1, the services given to `with_host`)
         self.clipboard.write(&[Flavor::files(&files)]).map(|_| ()).map_err(|e| e.to_string())?;
         if let Some(clip) = &mut self.page_clipboard {
             clip.superseded_by_clip = Some(crate::create_ui::Clip::Files(files));
@@ -500,7 +500,7 @@ mod tests {
     #[test]
     fn file_names_are_safe() {
         assert_eq!(safe_name("a/b:c"), "a_b_c");
-        assert_eq!(safe_name("  ..  "), "PdfCraft");
+        assert_eq!(safe_name("  ..  "), "MeroPDF Editor");
         assert_eq!(safe_name("Relazione 2026"), "Relazione 2026");
     }
 

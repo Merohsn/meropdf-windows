@@ -196,7 +196,7 @@ fn a_failed_update_says_why_at_the_next_start() {
     // end stay, and the end of a failed put-back says where the previous files are. (Past 4096
     // bytes `take_failure` itself keeps only the start.)
     let long = format!(
-        "couldn't replace pdfcraft.exe ({}); couldn't put back pdfcraft.exe (Access is denied). The previous files are in C:\\PdfCraft\\update-recovery-1",
+        "couldn't replace pdfcraft.exe ({}); couldn't put back pdfcraft.exe (Access is denied). The previous files are in C:\\MeroPDF Editor\\update-recovery-1",
         "é".repeat(1_000)
     );
     std::fs::write(paths.logs().join("self-update-error.txt"), long).unwrap();
@@ -205,7 +205,7 @@ fn a_failed_update_says_why_at_the_next_start() {
     let notice = shown(app).join("\n");
     assert!(notice.chars().count() < 700, "{} chars", notice.chars().count());
     assert!(notice.contains("couldn't replace pdfcraft.exe (éé") && notice.contains("é … é"), "{notice}");
-    assert!(notice.ends_with("The previous files are in C:\\PdfCraft\\update-recovery-1"), "{notice}");
+    assert!(notice.ends_with("The previous files are in C:\\MeroPDF Editor\\update-recovery-1"), "{notice}");
     // An earlier start-up notice is shown too, not replaced by the reason.
     std::fs::write(paths.logs().join("self-update-error.txt"), "couldn't replace pdfcraft.exe (Access is denied. (os error 5))").unwrap();
     let mut app = crate::startup::test_app();

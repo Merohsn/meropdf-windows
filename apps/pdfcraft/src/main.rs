@@ -13,7 +13,7 @@
 //!  --page-gaps on|off  --default-page-gaps on|off  --recent-files 0..50
 //!  --combine-view grid|list  --combine-zoom 60..200`
 //! `--combine files…` adds the files to the Combine files tab (File Explorer's "Combine files in
-//! PdfCraft", #585; its files arrive one process per file, so their order is not guaranteed there,
+//! MeroPDF Editor", #585; its files arrive one process per file, so their order is not guaranteed there,
 //! unlike `--combine a b c`, which lists them as given), of the PdfCraft already running when there is one (Windows and Linux; macOS has
 //! no single-instance socket, so there a second `--combine` opens a window of its own).
 //!
@@ -92,7 +92,7 @@ fn app_id() -> &'static str {
 }
 
 fn app_title() -> &'static str {
-    if is_nightly() { "PdfCraft Nightly" } else { "PdfCraft" }
+    if is_nightly() { "MeroPDF Editor Nightly" } else { "MeroPDF Editor" }
 }
 
 fn app_icon_png() -> &'static [u8] {
@@ -104,7 +104,7 @@ fn built_version() -> &'static str {
 }
 
 fn nightly_version_line() -> String {
-    format!("PdfCraft {} (nightly-v1)", built_version())
+    format!("MeroPDF Editor {} (nightly-v1)", built_version())
 }
 
 fn initialize_nightly_process_identity() -> Result<(), String> {
@@ -116,17 +116,17 @@ fn refusal_dialog(flavor: build_flavor::BuildFlavor, desktop_session: bool, maco
 }
 
 fn report_launch_profile_error(error: &str) {
-    let _ = std::io::Write::write_fmt(&mut std::io::stderr(), format_args!("PdfCraft launch profile: {error}\n"));
+    let _ = std::io::Write::write_fmt(&mut std::io::stderr(), format_args!("MeroPDF Editor launch profile: {error}\n"));
     let desktop_session = cfg!(windows)
         || cfg!(target_os = "macos")
         || (cfg!(target_os = "linux") && ["DISPLAY", "WAYLAND_DISPLAY"].into_iter().any(|key| std::env::var_os(key).is_some_and(|v| !v.is_empty())));
     if refusal_dialog(build_flavor::COMPILED, desktop_session, cfg!(target_os = "macos")) {
         if let Err(err) = initialize_nightly_process_identity() {
-            let _ = std::io::Write::write_fmt(&mut std::io::stderr(), format_args!("PdfCraft launch profile: {err}\n"));
+            let _ = std::io::Write::write_fmt(&mut std::io::stderr(), format_args!("MeroPDF Editor launch profile: {err}\n"));
             return;
         }
         let _ = rfd::MessageDialog::new()
-            .set_title("PdfCraft Nightly")
+            .set_title("MeroPDF Editor Nightly")
             .set_description(error)
             .set_level(rfd::MessageLevel::Error)
             .set_buttons(rfd::MessageButtons::Ok)
@@ -232,7 +232,7 @@ fn agents_link(ctx: &egui::Context, dir: std::path::PathBuf, launched: Option<Op
         });
         Ok(guard)
     });
-    let version = format!("PdfCraft {}", env!("CARGO_PKG_VERSION"));
+    let version = format!("MeroPDF Editor {}", env!("CARGO_PKG_VERSION"));
     let agents = Agents::new(dir.clone(), version, switch, read_prefs(&dir), save, guard_for);
     match launched {
         Some(port) => agents.launched_with_control(port),
@@ -253,11 +253,11 @@ fn migrate_legacy_folders() {
     if is_nightly() || portable() {
         return;
     }
-    let mut moves = vec![(eframe::storage_dir("PrintCraft"), eframe::storage_dir("PdfCraft"))];
+    let mut moves = vec![(eframe::storage_dir("PrintCraft"), eframe::storage_dir("MeroPDF Editor"))];
     // Recovery lives in the settings folder except on Windows, where it is under %LOCALAPPDATA%.
     if cfg!(windows) {
         let local = std::env::var_os("LOCALAPPDATA").filter(|v| !v.is_empty()).map(std::path::PathBuf::from);
-        moves.push((local.as_ref().map(|d| d.join("PrintCraft")), local.map(|d| d.join("PdfCraft"))));
+        moves.push((local.as_ref().map(|d| d.join("PrintCraft")), local.map(|d| d.join("MeroPDF Editor"))));
     }
     for (old, new) in moves {
         let (Some(old), Some(new)) = (old, new) else { continue };
@@ -320,7 +320,7 @@ fn rejoin_split_paths(args: Vec<String>, exists: impl Fn(&str) -> bool) -> Vec<S
 
 fn main() -> eframe::Result {
     // Before anything uses aws-lc: an `OPENSSL_ia32cap` naming a CPU feature this processor lacks
-    // would stop it, so PdfCraft runs again without it (#2916, `crypto_env`).
+    // would stop it, so MeroPDF Editor runs again without it (#2916, `crypto_env`).
     if let Some(code) = pdfcraft_platform::crypto_env::run_without_cpu_override() {
         std::process::exit(code);
     }
@@ -366,7 +366,7 @@ fn main() -> eframe::Result {
     }
     // Like a control channel that can't be published (`open_control_channel`): `--control` was
     // asked for, so starting without it would leave a script waiting for a file that never comes,
-    // and the launch could even be handed to a running PdfCraft. After the version and help
+    // and the launch could even be handed to a running MeroPDF Editor. After the version and help
     // answers, so those still work.
     if let Some((flag, name)) = startup.control_unusable.take() {
         let message = format!("{flag} {name}: the value is not UTF-8, so PdfCraft can't use it");
@@ -396,7 +396,7 @@ fn main() -> eframe::Result {
     } else if portable() {
         settings_dir()
     } else {
-        eframe::storage_dir("PdfCraft")
+        eframe::storage_dir("MeroPDF Editor")
     };
     if let (Some(logger), Some(dir)) = (logger, data_dir) {
         match logger.attach_dir(&dir.join("logs")) {
@@ -406,7 +406,7 @@ fn main() -> eframe::Result {
         }
     }
     // Windows, Linux and the BSDs: a launch that only names files (an Outlook attachment, an
-    // Explorer double-click, a file manager or `xdg-open`) hands them to the PdfCraft already
+    // Explorer double-click, a file manager or `xdg-open`) hands them to the MeroPDF Editor already
     // running and exits (#282, #317, #1726). Any option means the caller wants this launch's own
     // window.
     // Absolute for this instance too: links relative to a document resolve against its folder,
@@ -618,7 +618,7 @@ fn native_options(integrated: bool, renderer: eframe::Renderer) -> eframe::Nativ
     let persistence_path = settings_dir().map(|d| d.join("app.ron"));
     // Set explicitly, so the renderer never depends on which one eframe defaults to.
     let mut native = eframe::NativeOptions { viewport, persistence_path, renderer, ..Default::default() };
-    // PdfCraft installs its own last-resort system face (`PDFCRAFT_SYSTEM_FONTS`); eframe's
+    // MeroPDF Editor installs its own last-resort system face (`PDFCRAFT_SYSTEM_FONTS`); eframe's
     // provider would read every installed face, including proprietary ones, into every UI pass.
     native.system_font_fallback = false;
     if renderer == eframe::Renderer::Wgpu {
@@ -726,7 +726,7 @@ fn set_taskbar_icon(window: &winit::window::Window) {
     }
 }
 
-/// Build the [`eframe::AppCreator`] closure that initializes [`PdfCraftApp`] once the window and renderer are ready.
+/// Build the [`eframe::AppCreator`] closure that initializes [`MeroPDF EditorApp`] once the window and renderer are ready.
 fn app_creator<'a>(
     launch: Launch,
     started: Rc<Cell<bool>>,
@@ -767,7 +767,7 @@ fn app_creator<'a>(
         #[cfg(target_os = "macos")]
         let apple_events_poll = apple_events.connect(intake.sender(), &cc.egui_ctx);
         startup_stage(startup_time, "initializing application and recovery");
-        let mut app = PdfCraftApp::with_intake(&cc.egui_ctx, intake);
+        let mut app = MeroPDF EditorApp::with_intake(&cc.egui_ctx, intake);
         app.requires_native_frame = requires_native_frame;
         #[cfg(target_os = "linux")]
         if let Some(window) = cc.winit_window() {
@@ -913,9 +913,9 @@ fn app_creator<'a>(
 /// a GPU, which makes everything slower. egui-wgpu only logs it, so the reporter of #519 had to find
 /// it in pdfcraft.log. The OpenGL fallback isn't covered: glow only reports its renderer through
 /// `unsafe` calls.
-fn notify_software_renderer(app: &mut PdfCraftApp, device_type: eframe::wgpu::DeviceType) {
+fn notify_software_renderer(app: &mut MeroPDF EditorApp, device_type: eframe::wgpu::DeviceType) {
     if device_type == eframe::wgpu::DeviceType::Cpu {
-        app.notify_tr("PdfCraft is drawing without a graphics processor, so it may be slow. Updating the graphics driver may help.");
+        app.notify_tr("MeroPDF Editor is drawing without a graphics processor, so it may be slow. Updating the graphics driver may help.");
     }
 }
 
@@ -924,7 +924,7 @@ fn notify_software_renderer(app: &mut PdfCraftApp, device_type: eframe::wgpu::De
 /// next start. Read by nothing, it left the reporter of #5546 with the same update offered again
 /// and no reason.
 #[cfg(windows)]
-fn notify_failed_update(app: &mut PdfCraftApp, paths: &craft_update::Paths) {
+fn notify_failed_update(app: &mut MeroPDF EditorApp, paths: &craft_update::Paths) {
     // The helper writes one line, but the file sits in the user's folder: a longer one is cut,
     // so a notice can't fill the window and the log line stays a line. Both ends are kept, since
     // an update that couldn't put the previous files back ends by saying where they are.
@@ -967,7 +967,7 @@ fn notify_failed_update(app: &mut PdfCraftApp, paths: &craft_update::Paths) {
 ///   on the discrete one.
 /// - On Windows, use Direct3D 12, falling back to OpenGL, and never load Vulkan drivers unless
 ///   `WGPU_BACKEND` asks for them. Creating a Vulkan instance loads every installed Vulkan driver
-///   into the process, and a faulty one (an Intel driver in issue #37) crashed PdfCraft before
+///   into the process, and a faulty one (an Intel driver in issue #37) crashed MeroPDF Editor before
 ///   its window appeared. D3D12 is the native, best-supported backend there.
 /// - On Windows, Direct3D 12 presents through a DirectComposition visual rather than a swap chain
 ///   on the window itself, unless `WGPU_DX12_PRESENTATION_SYSTEM` says otherwise. While the window
@@ -1252,10 +1252,10 @@ mod nightly_bootstrap_tests {
     fn stable_defaults_and_nightly_version_line() {
         assert!(!is_nightly());
         assert_eq!(app_id(), APP_ID);
-        assert_eq!(app_title(), "PdfCraft");
+        assert_eq!(app_title(), "MeroPDF Editor");
         assert_eq!(app_icon_png(), APP_ICON_PNG);
         assert!(!built_version().is_empty());
-        assert_eq!(nightly_version_line(), format!("PdfCraft {} (nightly-v1)", built_version()));
+        assert_eq!(nightly_version_line(), format!("MeroPDF Editor {} (nightly-v1)", built_version()));
         assert!(initialize_nightly_process_identity().is_ok());
     }
 

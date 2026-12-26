@@ -402,7 +402,7 @@ mod value_preview_tests {
     fn a_long_or_multiline_value_shows_its_start() {
         assert_eq!(value_preview("Ada"), "Ada");
         assert_eq!(value_preview("eighteen chars ok!"), "eighteen chars ok!");
-        assert_eq!(value_preview("PdfCraft renders forms well"), "PdfCraft renders …");
+        assert_eq!(value_preview("MeroPDF Editor renders forms well"), "MeroPDF Editor re…");
         assert_eq!(value_preview("First line\rSecond line"), "First line…");
         assert_eq!(value_preview("First line\r\nSecond"), "First line…");
         assert_eq!(value_preview("Only line\n"), "Only line");
@@ -416,7 +416,7 @@ mod value_preview_tests {
         // Ten units a character, "…" included.
         let width = |t: &str| t.chars().count() as f32 * 10.0;
         assert_eq!(fit_width("Ada", 100.0, &width), "Ada");
-        assert_eq!(fit_width("PdfCraft renders …", 100.0, &width), "PdfCraft…");
+        assert_eq!(fit_width("MeroPDF Editor renders …", 100.0, &width), "MeroPDF E…");
         assert_eq!(fit_width("WWWWWWWWWWWW", 60.0, &width), "WWWWW…");
         assert_eq!(fit_width("WWWWWW", 60.0, &width), "WWWWWW");
         assert_eq!(fit_width("Long", 5.0, &width), "…");
@@ -452,8 +452,8 @@ mod value_preview_tests {
     fn painted_row(value: &str, scale: &str, prepare: bool) -> Vec<String> {
         let (bytes, scale) = (form_pdf(value), scale.to_string());
         let mut h = Harness::builder().with_size(egui::vec2(1400.0, 900.0)).build_eframe(move |cc| {
-            PdfCraftApp::install_runtime(&cc.egui_ctx);
-            let mut app = PdfCraftApp::for_unit_tests();
+            MeroPDF EditorApp::install_runtime(&cc.egui_ctx);
+            let mut app = MeroPDF EditorApp::for_unit_tests();
             app.set_option(&cc.egui_ctx, "language", "en").unwrap();
             app.set_option(&cc.egui_ctx, "ui-scale", &scale).unwrap();
             app.open_bytes(&cc.egui_ctx, "form.pdf", None, bytes).unwrap();
@@ -478,8 +478,8 @@ mod value_preview_tests {
 
     #[test]
     fn the_fields_list_shows_a_multiline_values_start() {
-        let painted = painted_row("PdfCraft renders every page of the document\\rand keeps the form's fields as they were.", "100%", false);
-        assert!(painted.iter().any(|t| t == "PdfCraft renders …"), "the row shows the start of the field's value: {painted:?}");
+        let painted = painted_row("MeroPDF Editor renders every page of the document\\rand keeps the form's fields as they were.", "100%", false);
+        assert!(painted.iter().any(|t| t == "MeroPDF Editor renders …"), "the row shows the start of the field's value: {painted:?}");
     }
 
     /// Wide letters at a large interface size: the character cut alone is wider than the row leaves for a value.

@@ -123,95 +123,14 @@ pub struct LangInfo {
 }
 
 /// How many languages [`LANGUAGES`] lists.
-const LANGUAGE_COUNT: usize = 37;
+const LANGUAGE_COUNT: usize = 2;
 
 /// The languages PdfCraft offers. English first: it is the fallback and the source language.
 pub static LANGUAGES: [LangInfo; LANGUAGE_COUNT] = [
+    // MeroPDF Editor offers two interface languages, English and Arabic, and nothing else: the
+    // other catalogs upstream ships are left out on purpose (his call, 26 Dec).
     LangInfo { code: "en", rtl: false },
-    // Hebrew; every `he-*` locale resolves here. Right to left like Arabic: see `LangInfo::rtl`.
-    LangInfo { code: "he", rtl: true },
-    LangInfo { code: "ja", rtl: false },
-    // Simplified Chinese; `zh`, `zh-CN`, `zh-SG` and `zh-Hans-*` locales resolve here (see `candidates`).
-    LangInfo { code: "zh-hans", rtl: false },
-    // Traditional Chinese in the vocabulary used in Taiwan; `zh-TW`, `zh-HK`, `zh-MO` and `zh-Hant-*`
-    // locales all resolve here (see `candidates`).
-    LangInfo { code: "zh-hant", rtl: false },
-    LangInfo { code: "cs", rtl: false },
-    // Brazilian Portuguese; `pt`, `pt-BR` and `pt-PT` locales all resolve here (see `candidates`).
-    LangInfo { code: "pt-br", rtl: false },
-    // German (informal "du"); every `de-*` locale (`de-DE`, `de-AT`, `de-CH` ...) resolves here.
-    LangInfo { code: "de", rtl: false },
-    // Spanish (European vocabulary); every `es-*` locale (`es-ES`, `es-MX`, `es-419` ...) resolves here.
-    LangInfo { code: "es", rtl: false },
-    // French; every `fr-*` locale (`fr-FR`, `fr-CA`, `fr-BE` ...) resolves here.
-    LangInfo { code: "fr", rtl: false },
-    // Russian; every `ru-*` locale (`ru-RU`, `ru-BY`, `ru-KZ` ...) resolves here.
-    LangInfo { code: "ru", rtl: false },
-    // Kazakh; every `kk-*` locale (`kk-KZ`, `kk-KZ.UTF-8`) resolves here.
-    LangInfo { code: "kk", rtl: false },
-    // Bulgarian; every `bg-*` locale (`bg-BG`) resolves here.
-    LangInfo { code: "bg", rtl: false },
-    // Telugu; every `te-*` locale (`te-IN`) resolves here.
-    LangInfo { code: "te", rtl: false },
-    // Hungarian; every `hu-*` locale (`hu-HU`) resolves here.
-    LangInfo { code: "hu", rtl: false },
-    // Ukrainian; every `uk-*` locale (`uk-UA`, `uk_UA.UTF-8`) resolves here.
-    LangInfo { code: "uk", rtl: false },
-    // Italian; every `it-*` locale (`it-IT`) resolves here.
-    LangInfo { code: "it", rtl: false },
-    // Arabic (Modern Standard, Western digits); every `ar-*` locale (`ar-MA`, `ar-EG`, `ar-SA` ...)
-    // resolves here. Right to left: see `LangInfo::rtl`.
     LangInfo { code: "ar", rtl: true },
-    // Central Kurdish (Sorani); every `ckb-*` locale (`ckb-IQ`, `ckb-IR`) resolves here. Right to
-    // left like Arabic: see `LangInfo::rtl`. CLDR `ckb` counts have two forms (one, other).
-    LangInfo { code: "ckb", rtl: true },
-    // Persian (Farsi); every `fa-*` locale (`fa-IR`, `fa_IR.UTF-8`, `fa-AF` ...) resolves here. Right
-    // to left like Arabic: see `LangInfo::rtl`. CLDR `fa` counts have two forms (one: i = 0 or n = 1,
-    // other), which for whole counts is the French rule, so `@plural` entries list two forms.
-    LangInfo { code: "fa", rtl: true },
-    // Polish; every `pl-*` locale (`pl-pl`, `pl_pl.UTF-8`) resolves here.
-    LangInfo { code: "pl", rtl: false },
-    // Slovene; every `sl-*` locale (`sl-SI`) resolves here. Four plural forms (one, two, few, other).
-    LangInfo { code: "sl", rtl: false },
-    // Bosnian (Latin script, Ijekavian); every `bs-*` locale (`bs-BA`, `bs_BA.UTF-8`, `bs-Latn-BA`)
-    // resolves here. Three plural forms (one, few, other).
-    LangInfo { code: "bs", rtl: false },
-    LangInfo { code: "el", rtl: false },
-    // Turkish; every `tr-*` locale (`tr-TR`, `tr_TR.UTF-8`) resolves here. CLDR `tr` has two forms
-    // (one, other); the catalog's counted nouns read the same in both, so its `@plural` rows repeat
-    // the one form.
-    LangInfo { code: "tr", rtl: false },
-    // Lithuanian; every `lt-*` locale (`lt-LT`, `lt_LT.UTF-8`) resolves here. Three plural forms (one, few, other).
-    LangInfo { code: "lt", rtl: false },
-    // Indonesian; every `id-*` locale (`id-ID`, `id_ID.UTF-8`) resolves here. CLDR `id` counts have
-    // one form ("other"), so `@plural` entries list a single form.
-    LangInfo { code: "id", rtl: false },
-    // Vietnamese; every `vi-*` locale (`vi-VN`, `vi_VN.UTF-8`) resolves here. CLDR `vi` counts have
-    // one form ("other"), so `@plural` entries list a single form.
-    LangInfo { code: "vi", rtl: false },
-    // Finnish; every `fi-*` locale (`fi-FI`, `fi_FI.UTF-8`) resolves here. Two plural forms (one, other):
-    // the partitive singular follows any number but 1 (`1 sivu`, `2 sivua`).
-    LangInfo { code: "fi", rtl: false },
-    // Albanian; every `sq-*` locale (`sq-AL`, `sq_AL.UTF-8`, `sq-XK`) resolves here. One/other plural, like English.
-    LangInfo { code: "sq", rtl: false },
-    // Thai; every `th-*` locale (`th-TH`, `th_TH.UTF-8`) resolves here. No grammatical plural.
-    LangInfo { code: "th", rtl: false },
-    // Catalan; every `ca-*` locale (`ca-ES`, `ca_ES.UTF-8`, `ca_ES@valencia`) resolves here.
-    LangInfo { code: "ca", rtl: false },
-    // Romanian; every `ro-*` locale (`ro-RO`, `ro_RO.UTF-8`, `ro-MD`) resolves here. Three plural forms (one, few, other).
-    LangInfo { code: "ro", rtl: false },
-    // Lao; every `lo-*` locale (`lo-LA`, `lo_LA.UTF-8` ...) resolves here.
-    LangInfo { code: "lo", rtl: false },
-    // Hindi; every `hi-*` locale (`hi-IN`, `hi_IN.UTF-8`) resolves here. CLDR `hi` has "one"
-    // (0 and 1) and "other", but the catalog's nouns are the same in both ("{n} पृष्ठ"), so its
-    // `@plural` rows repeat the one form.
-    LangInfo { code: "hi", rtl: false },
-    // Korean; every `ko-*` locale (`ko-KR`, `ko_KR.UTF-8`) resolves here. CLDR `ko` counts have
-    // one form ("other"), so `@plural` entries list a single form.
-    LangInfo { code: "ko", rtl: false },
-    // Norwegian Bokmål; every `nb-*` locale resolves here, and so do general Norwegian (`no-*`) and
-    // Nynorsk (`nn-*`), which have no catalog of their own (see `candidates`).
-    LangInfo { code: "nb", rtl: false },
 ];
 
 /// Per language of [`LANGUAGES`], the (context, source) keys of PdfCraft's own catalog as written
@@ -583,7 +502,7 @@ pub fn tr_ctx<'a>(lang: Lang, context: &str, s: &'a str) -> &'a str {
 }
 
 /// A string keyed by its command id, falling back to the translation of the English `label`. Only
-/// PdfCraft's own `@id` rows count ([`own_id`]).
+/// MeroPDF Editor's own `@id` rows count ([`own_id`]).
 pub fn tr_id<'a>(lang: Lang, id: &str, label: &'a str) -> &'a str {
     if own_id(lang, id, label) { lang.i18n().tid(lang.lang, id, label) } else { tr(lang, label) }
 }
@@ -594,7 +513,7 @@ pub fn platform_text(text: craft::platform::PlatformText) -> String {
     lang.i18n().tid(lang.lang, text.key(), text.english).to_owned()
 }
 
-/// Whether `lang` has PdfCraft's own `@id` row for `id` ([`Lang::has_own`]: command ids are each
+/// Whether `lang` has MeroPDF Editor's own `@id` row for `id` ([`Lang::has_own`]: command ids are each
 /// app's own) and it keeps the `{placeholders}` and trailing `…` of the English `label`. craft-i18n
 /// can't check that, because an `@id` row's source is the id, so a row that doesn't is skipped
 /// here and the label's translation shows instead.
@@ -678,7 +597,7 @@ pub fn command_label(text: &str) -> String {
     t(text).to_owned()
 }
 
-/// A registered command's menu label: its `@id` entry in PdfCraft's own catalog if there is one
+/// A registered command's menu label: its `@id` entry in MeroPDF Editor's own catalog if there is one
 /// that keeps the label's shape ([`own_id`]), otherwise [`command_label`] of the current English
 /// label.
 pub fn menu_label(id: &str, label: &str) -> String {
@@ -691,7 +610,7 @@ pub fn menu_label(id: &str, label: &str) -> String {
 
 /// A plural-aware message: `one`/`other` are the English forms (with `{n}` where the count goes).
 /// The form is the language's CLDR category; `{n}` is written in `0`–`9` without grouping or
-/// isolate marks, as PdfCraft always has.
+/// isolate marks, as MeroPDF Editor always has.
 pub fn trn(lang: Lang, n: u64, one: &str, other: &str) -> String {
     lang.i18n().trn_plain(lang.lang, n, one, other)
 }
@@ -717,7 +636,7 @@ fn name_sort_key(name: &str) -> String {
         .collect()
 }
 
-/// A test language whose PdfCraft catalog is `source` (catalog format), so tests of lookup code
+/// A test language whose MeroPDF Editor catalog is `source` (catalog format), so tests of lookup code
 /// don't depend on the embedded catalogs' wording. `code` picks the CLDR plural rules.
 #[cfg(test)]
 pub(crate) fn fixture_lang(code: &'static str, source: &'static str) -> Lang {

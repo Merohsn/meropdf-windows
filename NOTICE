@@ -1,11 +1,17 @@
+MeroPDF Editor
+Copyright (c) 2026 Amr Hassan.
+MeroPDF Editor is a modified version of PdfCraft (https://github.com/storytold/pdfcraft),
+used under the MIT License or the Apache License, Version 2.0, at your option (LICENSE-MIT,
+LICENSE-APACHE). It is not made, sponsored or endorsed by the ArtCraft Team.
+
 PdfCraft
 Copyright (c) 2026 ArtCraft Team and the PdfCraft contributors.
 Licensed under the MIT License or the Apache License, Version 2.0, at your option
 (LICENSE-MIT, LICENSE-APACHE).
 
 The ArtCraft name, wordmark and logos in docs/brand/ are trademarks of the ArtCraft Team. They are
-not open source and are not covered by the license above; their terms are in
-docs/brand/LICENSE-brand.txt.
+not open source, they are not covered by the licence above, and this build carries none of them:
+their terms are in docs/brand/LICENSE-brand.txt.
 
 Third-party material
 
