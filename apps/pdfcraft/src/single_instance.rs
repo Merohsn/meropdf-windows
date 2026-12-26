@@ -15,7 +15,7 @@
 //! the app's own and is shared by every run of it, so the handoff works there too. The exchange is
 //! one line each way, a JSON request naming absolute paths and `ok`, and the running app opens the
 //! paths exactly as File ▸ Open would. A `--combine` launch (File Explorer's "Combine files in
-//! MeroPDF Editor", #585, one launch per selected file) hands them over the same way with
+//! PdfCraft", #585, one launch per selected file) hands them over the same way with
 //! `"combine": true`, and the running app adds them to its Combine files tab instead. The list
 //! follows the order the launches reach the first instance. Only a single `--combine a b c` fixes
 //! that order (the order given); with File Explorer's `MultiSelectModel=Document` each selected file
@@ -294,7 +294,7 @@ fn claim_at(path: &std::path::Path, files: &[String], may_hand_off: bool, combin
                 return match hand_off(&stream, files, combine) {
                     Ok(()) => Claim::HandedOff,
                     Err(e) => {
-                        log::warn!("couldn't hand the files to the running MeroPDF Editor ({e}); opening a new window");
+                        log::warn!("couldn't hand the files to the running PdfCraft ({e}); opening a new window");
                         Claim::Alone
                     }
                 };
@@ -349,13 +349,13 @@ fn hand_off(stream: &UnixStream, files: &[String], combine: bool) -> std::io::Re
     // the next input or foreground change, as when this launch would raise a window of its own.
     #[cfg(windows)]
     if let Err(e) = winsafe::AllowSetForegroundWindow(None) {
-        log::debug!("couldn't pass on the foreground to the running MeroPDF Editor ({e})");
+        log::debug!("couldn't pass on the foreground to the running PdfCraft ({e})");
     }
     let mut writer = stream;
     writer.write_all(request(files, combine).as_bytes())?;
     let mut reply = String::new();
     std::io::BufReader::new(stream.take(16)).read_line(&mut reply)?;
-    if reply == "ok\n" { Ok(()) } else { Err(std::io::Error::other("the running MeroPDF Editor didn't confirm")) }
+    if reply == "ok\n" { Ok(()) } else { Err(std::io::Error::other("the running PdfCraft didn't confirm")) }
 }
 
 /// Accept launches on a background thread for as long as the process runs.

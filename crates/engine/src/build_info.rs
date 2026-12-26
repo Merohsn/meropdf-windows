@@ -121,7 +121,7 @@ mod tests {
         let sha = "c8cf30aa1b2c3d4e5f60718293a4b5c6d7e8f901";
         let renderer = renderer_wgpu("AMD Radeon", "Dx12", "IntegratedGpu", false);
         let text = about_text("0.7.1", None, Some(sha), Some("2026-12-02"), "windows", "x86_64", Some(&renderer));
-        assert!(in_order(&text, &["PdfCraft 0.7.1", "c8cf30aa", "2026-12-02", "OS: windows x86_64", "Renderer: ", &renderer]), "{text}");
+        assert!(in_order(&text, &["MeroPDF Editor 0.7.1", "c8cf30aa", "2026-12-02", "OS: windows x86_64", "Renderer: ", &renderer]), "{text}");
         assert!(!text.contains("c8cf30aa1"), "only 8 characters of the commit: {text}");
     }
 
@@ -133,14 +133,14 @@ mod tests {
         assert_eq!(first_line.matches(')').count(), 1, "one parenthesised group: {text}");
         let open = first_line.find('(').unwrap_or(0);
         let close = first_line.find(')').unwrap_or(0);
-        assert!(first_line.starts_with("PdfCraft 0.7.1") && open > "PdfCraft 0.7.1".len() - 1 && close > open, "{text}");
+        assert!(first_line.starts_with("MeroPDF Editor 0.7.1") && open > "MeroPDF Editor 0.7.1".len() - 1 && close > open, "{text}");
         assert!(in_order(&first_line[open..=close], &["titlebar", "c8cf30aa", "2026-12-02"]), "{text}");
         assert!(in_order(&text, &["(", ")", "\nOS: linux x86_64"]), "{text}");
         assert!(!first_line.contains("c8cf30aa1"), "8-character commit: {text}");
         let label_only = about_text("0.7.1", Some("titlebar"), None, None, "linux", "x86_64", None);
         let line = label_only.lines().next().unwrap_or_default();
-        assert!(line.starts_with("PdfCraft 0.7.1"), "{label_only}");
-        let group = line.strip_prefix("PdfCraft 0.7.1").unwrap_or_default().trim();
+        assert!(line.starts_with("MeroPDF Editor 0.7.1"), "{label_only}");
+        let group = line.strip_prefix("MeroPDF Editor 0.7.1").unwrap_or_default().trim();
         assert!(group.starts_with('(') && group.ends_with(')') && group.matches('(').count() == 1, "{label_only}");
         assert_eq!(group.trim_matches(|c| c == '(' || c == ')'), "titlebar", "the group holds only the label: {label_only}");
     }
@@ -159,7 +159,7 @@ mod tests {
     #[test]
     fn about_text_falls_back_when_the_build_or_renderer_is_unknown() {
         let bare = about_text("0.7.1", None, None, None, "linux", "aarch64", None);
-        assert!(in_order(&bare, &["PdfCraft 0.7.1\n", "OS: linux aarch64", "Renderer: unknown"]), "{bare}");
+        assert!(in_order(&bare, &["MeroPDF Editor 0.7.1\n", "OS: linux aarch64", "Renderer: unknown"]), "{bare}");
         assert!(!bare.contains('('), "{bare}");
         assert!(about_text("1", None, Some(" "), Some("2026-12-02"), "linux", "x", Some(" ")).starts_with("MeroPDF Editor 1 (built 2026-12-02)\n"));
         assert!(about_text("1", None, Some("abc"), None, "linux", "x", None).starts_with("MeroPDF Editor 1 (abc)\n"));

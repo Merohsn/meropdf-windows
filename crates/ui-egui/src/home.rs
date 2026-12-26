@@ -157,7 +157,7 @@ pub fn show(app: &mut PdfCraftApp, ui: &mut egui::Ui) {
     if files.is_empty() && app.recent_limit > 0 {
         screen = screen.max_recent(0).section(StartPlace::AfterSections, |ui, _| {
             Section::fixed(tl!("Recent").to_string()).strength(HeaderStrength::Heading).quiet_header().show(ui, |ui, _| {
-                Text::new(tl!("Files you open in MeroPDF Editor appear here. Drop a PDF anywhere to open it.").to_string()).shade(Shade::Muted).show(ui);
+                Text::new(tl!("Files you open in PdfCraft appear here. Drop a PDF anywhere to open it.").to_string()).shade(Shade::Muted).show(ui);
             });
         });
     }

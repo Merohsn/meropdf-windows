@@ -127,8 +127,7 @@ const LANGUAGE_COUNT: usize = 2;
 
 /// The languages PdfCraft offers. English first: it is the fallback and the source language.
 pub static LANGUAGES: [LangInfo; LANGUAGE_COUNT] = [
-    // MeroPDF Editor offers two interface languages, English and Arabic, and nothing else: the
-    // other catalogs upstream ships are left out on purpose (his call, 26 Dec).
+    // English and Arabic only, his call on 26 Dec: the other catalogs upstream ships are left out.
     LangInfo { code: "en", rtl: false },
     LangInfo { code: "ar", rtl: true },
 ];
@@ -502,7 +501,7 @@ pub fn tr_ctx<'a>(lang: Lang, context: &str, s: &'a str) -> &'a str {
 }
 
 /// A string keyed by its command id, falling back to the translation of the English `label`. Only
-/// MeroPDF Editor's own `@id` rows count ([`own_id`]).
+/// PdfCraft's own `@id` rows count ([`own_id`]).
 pub fn tr_id<'a>(lang: Lang, id: &str, label: &'a str) -> &'a str {
     if own_id(lang, id, label) { lang.i18n().tid(lang.lang, id, label) } else { tr(lang, label) }
 }
@@ -513,7 +512,7 @@ pub fn platform_text(text: craft::platform::PlatformText) -> String {
     lang.i18n().tid(lang.lang, text.key(), text.english).to_owned()
 }
 
-/// Whether `lang` has MeroPDF Editor's own `@id` row for `id` ([`Lang::has_own`]: command ids are each
+/// Whether `lang` has PdfCraft's own `@id` row for `id` ([`Lang::has_own`]: command ids are each
 /// app's own) and it keeps the `{placeholders}` and trailing `…` of the English `label`. craft-i18n
 /// can't check that, because an `@id` row's source is the id, so a row that doesn't is skipped
 /// here and the label's translation shows instead.
@@ -597,7 +596,7 @@ pub fn command_label(text: &str) -> String {
     t(text).to_owned()
 }
 
-/// A registered command's menu label: its `@id` entry in MeroPDF Editor's own catalog if there is one
+/// A registered command's menu label: its `@id` entry in PdfCraft's own catalog if there is one
 /// that keeps the label's shape ([`own_id`]), otherwise [`command_label`] of the current English
 /// label.
 pub fn menu_label(id: &str, label: &str) -> String {
@@ -610,7 +609,7 @@ pub fn menu_label(id: &str, label: &str) -> String {
 
 /// A plural-aware message: `one`/`other` are the English forms (with `{n}` where the count goes).
 /// The form is the language's CLDR category; `{n}` is written in `0`–`9` without grouping or
-/// isolate marks, as MeroPDF Editor always has.
+/// isolate marks, as PdfCraft always has.
 pub fn trn(lang: Lang, n: u64, one: &str, other: &str) -> String {
     lang.i18n().trn_plain(lang.lang, n, one, other)
 }
@@ -636,7 +635,7 @@ fn name_sort_key(name: &str) -> String {
         .collect()
 }
 
-/// A test language whose MeroPDF Editor catalog is `source` (catalog format), so tests of lookup code
+/// A test language whose PdfCraft catalog is `source` (catalog format), so tests of lookup code
 /// don't depend on the embedded catalogs' wording. `code` picks the CLDR plural rules.
 #[cfg(test)]
 pub(crate) fn fixture_lang(code: &'static str, source: &'static str) -> Lang {

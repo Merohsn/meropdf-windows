@@ -24,8 +24,8 @@ pub struct Link {
 
 /// In the order they are shown. Discord comes first: it is where people get help fastest.
 pub const LINKS: &[Link] = &[
-    // The ArtCraft community, app page and site links are removed: a fork may say in plain text
-    // that it is based on PdfCraft, and pointing at their source is that statement.
+    // The ArtCraft community, app page and site links are gone: a fork may say in plain text that
+    // it is based on PdfCraft, and pointing at their source is that statement.
     Link { command: "help.github", label: "PdfCraft on GitHub", url: GITHUB, icon: "code-xml" },
 ];
 

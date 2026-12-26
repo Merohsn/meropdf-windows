@@ -5,14 +5,14 @@ use craft::ui::patterns::form_dialogs::{AboutInfo, AboutLink, AboutTab, HostedAb
 
 use crate::PdfCraftApp;
 
-// The ArtCraft marks that upstream's About shows are removed: this is a fork, and their brand
-// licence requires a modified version to drop them (docs/brand/LICENSE-brand.txt).
+// Upstream's About shows the ArtCraft mark and wordmark. A modified version must remove them
+// (docs/brand/LICENSE-brand.txt), so this build shows none.
 
 /// The address of the About window's Copy button. The framework's link row reports an activated link's
 /// address and the app acts on it; this one is no web address, so it is never opened.
 const COPY_LINK: &str = "pdfcraft:copy-version-info";
 
-/// What the About tab shows: our name, the blurb, the version, and the link to the upstream source
+/// What the About tab shows: PdfCraft's name, blurb and version, the ArtCraft brand, and the community links
 /// with the Copy version info action after them. `version` is the one the running app gives for itself, so
 /// the tab shows the version that Copy version info copies.
 fn info(version: Option<&str>) -> AboutInfo {
