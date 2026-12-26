@@ -38,6 +38,21 @@ jobs:
           dotnet tool install --global wix --version 5.0.2
           "$env:USERPROFILE\.dotnet\tools" | Out-File -FilePath $env:GITHUB_PATH -Append -Encoding utf8
 
+      # The installer's policy file is what the MSI checks compare against, so a rename that reached
+      # the WiX sources and not the policy (or the other way round) is caught here in seconds instead
+      # of failing the packaging step forty minutes in. The script reads the sources and reports the
+      # diff; it changes nothing unless it is run with --write.
+      - name: The install policy matches the installer sources
+        shell: pwsh
+        run: python packaging/windows/sync-install-policy.py
+
+      # The compiled contract, checked against a metadata-only package built from the same sources
+      # before the long compile: a policy or identity mistake fails here in about two minutes
+      # instead of forty.
+      - name: Installer contract on a metadata-only package
+        shell: pwsh
+        run: ./packaging/windows/test-install-policy.ps1 -OutputDirectory "$env:RUNNER_TEMP\install-policy" -Architectures x64
+
       - name: Build the MSI and the portable zip
         shell: pwsh
         run: ./packaging/windows/package.ps1 -Arch ${{ inputs.arch }}
