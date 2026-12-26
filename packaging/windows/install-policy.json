@@ -17,6 +17,55 @@
     "pdfcraft-cli.exe",
     "pdfcraft.exe"
   ],
+  "identity": {
+    "productName": "MeroPDF Editor",
+    "manufacturer": "Mero",
+    "upgradeCode": "D0BDB20A-412A-4705-8269-F7D66F0DCC8C",
+    "upgradeDetectionCodes": [
+      "D0BDB20A-412A-4705-8269-F7D66F0DCC8C"
+    ],
+    "suiteFolder": {
+      "id": "CraftSuiteFolder",
+      "name": "Mero"
+    },
+    "installFolder": {
+      "id": "INSTALLFOLDER",
+      "name": "MeroPDF Editor"
+    },
+    "executable": {
+      "id": "PdfcraftExe",
+      "name": "pdfcraft.exe"
+    },
+    "shortcutFile": "MeroPDF Editor.lnk",
+    "shortcuts": [
+      {
+        "id": "StartMenuShortcut",
+        "name": "MeroPDF Editor",
+        "component": "PdfcraftStartMenuShortcut",
+        "directory": "ProgramMenuFolder"
+      },
+      {
+        "id": "DesktopShortcut",
+        "name": "MeroPDF Editor",
+        "component": "PdfcraftDesktopShortcut",
+        "directory": "DesktopFolder"
+      }
+    ],
+    "upgradeDetection": [
+      {
+        "property": "PDFCONTEXTMENURELEASE",
+        "minimum": "0.7.1"
+      },
+      {
+        "property": "IMAGECONTEXTMENURELEASE",
+        "minimum": "0.4.0"
+      }
+    ],
+    "ocrModels": [
+      "text-detection.onnx",
+      "text-recognition.onnx"
+    ]
+  },
   "registry": [
     [
       "-1",
@@ -110,6 +159,12 @@
     ],
     [
       "-1",
+      "Software\\MeroPDF Editor",
+      "InstallDir",
+      "[INSTALLFOLDER]"
+    ],
+    [
+      "-1",
       "Software\\MeroPDF Editor\\Shortcuts",
       "StartMenu",
       "#1"
@@ -143,6 +198,30 @@
       "Software\\Classes\\SystemFileAssociations\\.pdf\\shell\\PdfCraft.Edit\\command",
       "",
       "\"[#PdfcraftExe]\" \"%1\""
+    ],
+    [
+      "-1",
+      "Software\\Classes\\SystemFileAssociations\\.pdf\\shell\\PdfCraft.Combine",
+      "",
+      "Combine files in MeroPDF Editor"
+    ],
+    [
+      "-1",
+      "Software\\Classes\\SystemFileAssociations\\.pdf\\shell\\PdfCraft.Combine",
+      "Icon",
+      "\"[#PdfcraftExe]\",0"
+    ],
+    [
+      "-1",
+      "Software\\Classes\\SystemFileAssociations\\.pdf\\shell\\PdfCraft.Combine",
+      "MultiSelectModel",
+      "Document"
+    ],
+    [
+      "-1",
+      "Software\\Classes\\SystemFileAssociations\\.pdf\\shell\\PdfCraft.Combine\\command",
+      "",
+      "\"[#PdfcraftExe]\" --combine \"%1\""
     ],
     [
       "-1",
@@ -323,36 +402,6 @@
       "Software\\Classes\\SystemFileAssociations\\.jpx\\shell\\PdfCraft.CreatePdf\\command",
       "",
       "\"[#PdfcraftExe]\" --create-images \"%1\""
-    ],
-    [
-      "-1",
-      "Software\\MeroPDF Editor",
-      "InstallDir",
-      "[INSTALLFOLDER]"
-    ],
-    [
-      "-1",
-      "Software\\Classes\\SystemFileAssociations\\.pdf\\shell\\PdfCraft.Combine",
-      "",
-      "Combine files in MeroPDF Editor"
-    ],
-    [
-      "-1",
-      "Software\\Classes\\SystemFileAssociations\\.pdf\\shell\\PdfCraft.Combine",
-      "Icon",
-      "\"[#PdfcraftExe]\",0"
-    ],
-    [
-      "-1",
-      "Software\\Classes\\SystemFileAssociations\\.pdf\\shell\\PdfCraft.Combine",
-      "MultiSelectModel",
-      "Document"
-    ],
-    [
-      "-1",
-      "Software\\Classes\\SystemFileAssociations\\.pdf\\shell\\PdfCraft.Combine\\command",
-      "",
-      "\"[#PdfcraftExe]\" --combine \"%1\""
     ],
     [
       "-1",

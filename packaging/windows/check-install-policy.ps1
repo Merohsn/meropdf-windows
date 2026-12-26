@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
   Check the compiled installation policy without installing any product.
 .DESCRIPTION
@@ -285,6 +285,40 @@ try {
   foreach ($entry in $policy.registry) {
     $found = @($registry | Where-Object { $_[0] -eq $entry[0] -and $_[1] -eq $entry[1] -and $_[2] -eq $entry[2] -and $_[3] -eq $entry[3] })
     if ($found.Count -ne 1) { throw "Lost or changed registration: $($entry[1]) / $($entry[2])" }
+  }
+  # Identity: every value that names the product in more than one place. The policy file holds them
+  # and this compares them with the compiled package, so a rename that reached only one side is a
+  # named diff here rather than a build failure discovered an hour later. sync-install-policy.py
+  # regenerates the policy's registry and identity sections from the WiX sources.
+  $identity = $policy.identity
+  $product = @{}
+  foreach ($row in (Read-Rows $database 'SELECT `Property`, `Value` FROM `Property`' 2)) { $product[$row[0][0]] = $row[0][1] }
+  if ($product['ProductName'] -cne $identity.productName) { throw "Product name: package '$($product['ProductName'])', policy '$($identity.productName)'." }
+  if ($product['Manufacturer'] -cne $identity.manufacturer) { throw "Manufacturer: package '$($product['Manufacturer'])', policy '$($identity.manufacturer)'." }
+  if ($product['UpgradeCode'].Trim('{}') -cne $identity.upgradeCode) { throw "Upgrade code: package '$($product['UpgradeCode'])', policy '$($identity.upgradeCode)'." }
+  $folders = @{}
+  foreach ($row in (Read-Rows $database 'SELECT `Directory`, `Directory_Parent`, `DefaultDir` FROM `Directory`' 3)) { $folders[$row[0][0]] = @($row[0][1], $row[0][2]) }
+  foreach ($folder in @(@($identity.suiteFolder.id, $identity.suiteFolder.name), @($identity.installFolder.id, $identity.installFolder.name))) {
+    if (-not $folders.ContainsKey($folder[0])) { throw "The package has no directory $($folder[0])." }
+    if ($folders[$folder[0]][1] -cne $folder[1]) { throw "Folder $($folder[0]) is named '$($folders[$folder[0]][1])', policy '$($folder[1])'." }
+  }
+  if ($folders[$identity.installFolder.id][0] -cne $identity.suiteFolder.id) { throw "The install folder must sit in the suite folder $($identity.suiteFolder.id)." }
+  $exe = @(Read-Rows $database ('SELECT `FileName` FROM `File` WHERE `File` = ''{0}''' -f $identity.executable.id) 1)
+  if ($exe.Count -ne 1) { throw "The package has no file record $($identity.executable.id)." }
+  if (($exe[0][0] -split '\|')[-1] -cne $identity.executable.name) { throw "Executable: package '$($exe[0][0])', policy '$($identity.executable.name)'." }
+  foreach ($shortcut in $identity.shortcuts) {
+    $row = @(Read-Rows $database ('SELECT `Name`, `Component_` FROM `Shortcut` WHERE `Shortcut` = ''{0}''' -f $shortcut.id) 2)
+    if ($row.Count -ne 1) { throw "The package has no shortcut $($shortcut.id)." }
+    if ($row[0][0] -cne $shortcut.name) { throw "Shortcut $($shortcut.id) is named '$($row[0][0])', policy '$($shortcut.name)'." }
+    if ($row[0][1] -cne $shortcut.component) { throw "Shortcut $($shortcut.id) is in component '$($row[0][1])', policy '$($shortcut.component)'." }
+  }
+  foreach ($detection in $identity.upgradeDetection) {
+    $row = @(Read-Rows $database ('SELECT `UpgradeCode`, `VersionMin`, `VersionMax`, `Attributes` FROM `Upgrade` WHERE `ActionProperty` = ''{0}''' -f $detection.property) 4)
+    if ($row.Count -ne 1) { throw "The package has no upgrade detection row for $($detection.property)." }
+    if ($row[0][0].Trim('{}') -cne $identity.upgradeCode) { throw "Upgrade detection $($detection.property) looks for '$($row[0][0])', policy '$($identity.upgradeCode)'." }
+    if ($row[0][1] -cne $detection.minimum) { throw "Upgrade detection $($detection.property) starts at '$($row[0][1])', policy '$($detection.minimum)'." }
+    if ($row[0][2] -cne '') { throw "Upgrade detection $($detection.property) must have no maximum version." }
+    if ([int] $row[0][3] -ne 258) { throw "Upgrade detection $($detection.property) attributes are $($row[0][3]), expected 258." }
   }
   $installDir = @($registry | Where-Object { $_[0] -eq '-1' -and $_[1] -eq "Software\$($policy.name)" -and $_[2] -eq 'InstallDir' -and $_[3] -eq '[INSTALLFOLDER]' })
   if ($installDir.Count -ne 1) { throw 'A context-sensitive installation-folder record is required.' }
