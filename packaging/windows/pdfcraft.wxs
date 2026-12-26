@@ -51,7 +51,10 @@
          is removed. Releases from before a menu existed (the PDF one came in 0.7.1, the image one in
          0.4.0) never had the key, so updating from one of them counts as a first install; the
          OnlyDetect rows below tell them apart. A value given on the command line wins. -->
-    <Upgrade Id="EA00C367-7270-4C50-9D8B-A7A5C88AD27F">
+    <!-- The same upgrade code as the package, so these OnlyDetect rows find earlier MeroPDF Editor
+         releases. It was EA00C367 under the upstream name; leaving that here would leave every
+         row matching nothing and break the keep-the-menu-on-update logic. -->
+    <Upgrade Id="D0BDB20A-412A-4705-8269-F7D66F0DCC8C">
       <UpgradeVersion Minimum="0.7.1" IncludeMinimum="yes" OnlyDetect="yes" Property="PDFCONTEXTMENURELEASE" />
       <UpgradeVersion Minimum="0.4.0" IncludeMinimum="yes" OnlyDetect="yes" Property="IMAGECONTEXTMENURELEASE" />
     </Upgrade>
