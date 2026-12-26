@@ -53,6 +53,20 @@ jobs:
           $pe = [BitConverter]::ToInt32($b, 0x3C)
           "app machine 0x{0:X} subsystem {1}" -f [BitConverter]::ToUInt16($b, $pe + 4), [BitConverter]::ToUInt16($b, $pe + 0x5C)
 
+      # The app is a GUI program, so nothing here proves it opens until it is started: launch it,
+      # give it a few seconds to build its window, and fail if the process has gone.
+      - name: Launch the app and check it stays up
+        shell: pwsh
+        run: |
+          $app = Get-ChildItem -Recurse -Filter pdfcraft.exe | Select-Object -First 1
+          "launching $($app.FullName)"
+          $p = Start-Process -FilePath $app.FullName -PassThru
+          Start-Sleep -Seconds 15
+          if ($p.HasExited) { throw "the app exited during startup, code $($p.ExitCode)" }
+          $p.Kill()
+          $p.WaitForExit()
+          "the app stayed up for 15 s and was closed by the test"
+
       - uses: actions/upload-artifact@v4
         with:
           name: mero-windows-${{ inputs.arch }}
