@@ -26,7 +26,6 @@ fn info(version: Option<&str>) -> AboutInfo {
     info.links(
         pdfcraft_engine::links::LINKS
             .iter()
-            .enumerate()
             .map(|l| AboutLink::new(tl!(l.label).to_string(), l.url).icon(IconId::new(l.icon)))
             .chain(std::iter::once(copy)),
     )
