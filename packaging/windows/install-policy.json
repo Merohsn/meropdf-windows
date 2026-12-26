@@ -80,25 +80,25 @@
     ],
     [
       "-1",
-      "Software\\PdfCraft\\Capabilities",
+      "Software\\MeroPDF Editor\\Capabilities",
       "ApplicationName",
       "MeroPDF Editor"
     ],
     [
       "-1",
-      "Software\\PdfCraft\\Capabilities",
+      "Software\\MeroPDF Editor\\Capabilities",
       "ApplicationDescription",
       "Open-source PDF editor"
     ],
     [
       "-1",
-      "Software\\PdfCraft\\Capabilities",
+      "Software\\MeroPDF Editor\\Capabilities",
       "ApplicationIcon",
       "[#PdfcraftExe],0"
     ],
     [
       "-1",
-      "Software\\PdfCraft\\Capabilities\\FileAssociations",
+      "Software\\MeroPDF Editor\\Capabilities\\FileAssociations",
       ".pdf",
       "PdfCraft.Document"
     ],
@@ -110,13 +110,13 @@
     ],
     [
       "-1",
-      "Software\\PdfCraft\\Shortcuts",
+      "Software\\MeroPDF Editor\\Shortcuts",
       "StartMenu",
       "#1"
     ],
     [
       "-1",
-      "Software\\PdfCraft\\Shortcuts",
+      "Software\\MeroPDF Editor\\Shortcuts",
       "Desktop",
       "#1"
     ],
