@@ -11,7 +11,7 @@ use craft::ui::popover::DropVeil;
 use craft::ui::runtime::env::WindowKey;
 use craft::ui::runtime::windows::{WindowHit, WindowHost};
 use craft::ui::runtime::{cursor, pointer};
-use craft::ui::shell::{AppShell, Slot, TitleBar};
+use craft::ui::shell::{AppShell, Slot, SlotSize, TitleBar};
 use craft::ui::style::SurfaceKind;
 
 use crate::panes::Place;
@@ -51,7 +51,9 @@ pub(crate) fn shell(app: &mut PdfCraftApp, ui: &mut egui::Ui) {
         // The ribbon: eleven tabs of command groups, as PDF-XChange draws them, over the commands the engine
         // already has. It takes the height of two toolbars and nothing else; the page area below is untouched.
         .top(
-            Slot::new("ribbon").visible(window_ui && !hidden.toolbar),
+            // Content: the slot takes the height the ribbon needs - a tab strip over a group row - instead of the
+            // options bar's single line, which is what clipped the labels and the captions in the first renders.
+            Slot::new("ribbon").size(SlotSize::Content).visible(window_ui && !hidden.toolbar),
             |_| None,
             |ui, _, app: &mut PdfCraftApp| ribbon::show(app, ui),
         )
