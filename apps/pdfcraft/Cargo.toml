@@ -5,6 +5,11 @@ version.workspace = true
 edition.workspace = true
 license.workspace = true
 
+# The package keeps its crate name, the executable is the product's: MeroPDFEditor.exe.
+[[bin]]
+name = "MeroPDFEditor"
+path = "src/main.rs"
+
 [lints]
 workspace = true
 
