@@ -300,7 +300,8 @@ try {
   foreach ($row in (Read-Rows $database 'SELECT `Directory`, `Directory_Parent`, `DefaultDir` FROM `Directory`' 3)) { $folders[$row[0]] = @($row[1], $row[2]) }
   foreach ($folder in @(@($identity.suiteFolder.id, $identity.suiteFolder.name), @($identity.installFolder.id, $identity.installFolder.name))) {
     if (-not $folders.ContainsKey($folder[0])) { throw "The package has no directory $($folder[0])." }
-    if ($folders[$folder[0]][1] -cne $folder[1]) { throw "Folder $($folder[0]) is named '$($folders[$folder[0]][1])', policy '$($folder[1])'." }
+    # DefaultDir can carry a generated 8.3 name before the long one: SHORT|long.
+    if (($folders[$folder[0]][1] -split '\|')[-1] -cne $folder[1]) { throw "Folder $($folder[0]) is named '$($folders[$folder[0]][1])', policy '$($folder[1])'." }
   }
   if ($folders[$identity.installFolder.id][0] -cne $identity.suiteFolder.id) { throw "The install folder must sit in the suite folder $($identity.suiteFolder.id)." }
   $exe = @(Read-Rows $database ('SELECT `FileName` FROM `File` WHERE `File` = ''{0}''' -f $identity.executable.id) 1)
