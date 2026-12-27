@@ -292,12 +292,12 @@ try {
   # regenerates the policy's registry and identity sections from the WiX sources.
   $identity = $policy.identity
   $product = @{}
-  foreach ($row in (Read-Rows $database 'SELECT `Property`, `Value` FROM `Property`' 2)) { $product[$row[0][0]] = $row[0][1] }
+  foreach ($row in (Read-Rows $database 'SELECT `Property`, `Value` FROM `Property`' 2)) { $product[$row[0]] = $row[1] }
   if ($product['ProductName'] -cne $identity.productName) { throw "Product name: package '$($product['ProductName'])', policy '$($identity.productName)'." }
   if ($product['Manufacturer'] -cne $identity.manufacturer) { throw "Manufacturer: package '$($product['Manufacturer'])', policy '$($identity.manufacturer)'." }
   if ($product['UpgradeCode'].Trim('{}') -cne $identity.upgradeCode) { throw "Upgrade code: package '$($product['UpgradeCode'])', policy '$($identity.upgradeCode)'." }
   $folders = @{}
-  foreach ($row in (Read-Rows $database 'SELECT `Directory`, `Directory_Parent`, `DefaultDir` FROM `Directory`' 3)) { $folders[$row[0][0]] = @($row[0][1], $row[0][2]) }
+  foreach ($row in (Read-Rows $database 'SELECT `Directory`, `Directory_Parent`, `DefaultDir` FROM `Directory`' 3)) { $folders[$row[0]] = @($row[1], $row[2]) }
   foreach ($folder in @(@($identity.suiteFolder.id, $identity.suiteFolder.name), @($identity.installFolder.id, $identity.installFolder.name))) {
     if (-not $folders.ContainsKey($folder[0])) { throw "The package has no directory $($folder[0])." }
     if ($folders[$folder[0]][1] -cne $folder[1]) { throw "Folder $($folder[0]) is named '$($folders[$folder[0]][1])', policy '$($folder[1])'." }
