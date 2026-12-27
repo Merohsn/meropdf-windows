@@ -11,6 +11,10 @@ on:
         type: choice
         options: [x64, arm64]
         default: x64
+      build:
+        description: "Build the installer"
+        type: boolean
+        default: true
       shots:
         description: "Also render the interface screenshots"
         type: boolean
@@ -31,6 +35,7 @@ concurrency:
 
 jobs:
   windows:
+    if: ${{ inputs.build }}
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -119,7 +124,7 @@ jobs:
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force shots | Out-Null
-          cargo run --locked -p pdfcraft-ui-egui --example shot -- shots/ribbon-wide.png --size 1400x900 --scale 1
+          cargo run --release --locked -p pdfcraft-ui-egui --example shot -- shots/ribbon-wide.png --size 1400x900 --scale 1
 
       - name: Render the narrow window
         shell: pwsh
@@ -127,7 +132,7 @@ jobs:
           $shotArgs = @("shots/ribbon-narrow.png", "--size", "${{ inputs.narrow }}", "--scale", "1")
           $clicks = "${{ inputs.clicks }}"
           if ($clicks) { foreach ($c in $clicks.Split(';')) { if ($c) { $shotArgs += @("--click", $c) } } }
-          cargo run --locked -p pdfcraft-ui-egui --example shot -- @shotArgs
+          cargo run --release --locked -p pdfcraft-ui-egui --example shot -- @shotArgs
 
       - uses: actions/upload-artifact@v4
         with:
