@@ -1,9 +1,9 @@
-param([Parameter(Mandatory=$true)][string] $FixtureRoot)
+﻿param([Parameter(Mandatory=$true)][string] $FixtureRoot)
 . (Join-Path $PSScriptRoot 'nightly.ps1') -FunctionsOnly
 function Assert([bool] $Value, [string] $Message) { if (-not $Value) { throw $Message } }
 $spec = Get-NightlyArchiveSpec '0.23.1-nightly.20261120.17.1.gabcdef012345' 'x64'
 Assert ($spec.Archive -eq 'pdfcraft-0.23.1-nightly.20261120.17.1.gabcdef012345-windows-x86_64-nightly.zip') 'wrong nightly artifact name'
-Assert ($spec.Executables.Count -eq 1 -and $spec.Executables[0] -eq 'pdfcraft.exe') 'nightly must not ship the unqualified CLI'
+Assert ($spec.Executables.Count -eq 1 -and $spec.Executables[0] -eq 'MeroPDFEditor.exe') 'nightly must not ship the unqualified CLI'
 Assert ($spec.AppId -eq 'ai.storyteller.pdfcraft.nightly-v1') 'nightly identity is not distinct'
 foreach ($arch in @('x86', 'arm64')) {
   $refused = $false

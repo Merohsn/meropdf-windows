@@ -15,7 +15,7 @@
     "LICENSE-document.txt",
     "NOTICE",
     "pdfcraft-cli.exe",
-    "pdfcraft.exe"
+    "MeroPDFEditor.exe"
   ],
   "identity": {
     "productName": "MeroPDF Editor",
@@ -34,7 +34,7 @@
     },
     "executable": {
       "id": "PdfcraftExe",
-      "name": "pdfcraft.exe"
+      "name": "MeroPDFEditor.exe"
     },
     "shortcutFile": "MeroPDF Editor.lnk",
     "shortcuts": [
@@ -69,7 +69,7 @@
   "registry": [
     [
       "-1",
-      "Software\\Microsoft\\Windows\\CurrentVersion\\App Paths\\pdfcraft.exe",
+      "Software\\Microsoft\\Windows\\CurrentVersion\\App Paths\\MeroPDFEditor.exe",
       "",
       "[#PdfcraftExe]"
     ],
@@ -105,25 +105,25 @@
     ],
     [
       "-1",
-      "Software\\Classes\\Applications\\pdfcraft.exe",
+      "Software\\Classes\\Applications\\MeroPDFEditor.exe",
       "FriendlyAppName",
       "MeroPDF Editor"
     ],
     [
       "-1",
-      "Software\\Classes\\Applications\\pdfcraft.exe\\DefaultIcon",
+      "Software\\Classes\\Applications\\MeroPDFEditor.exe\\DefaultIcon",
       "",
       "\"[#PdfcraftExe]\",-2"
     ],
     [
       "-1",
-      "Software\\Classes\\Applications\\pdfcraft.exe\\SupportedTypes",
+      "Software\\Classes\\Applications\\MeroPDFEditor.exe\\SupportedTypes",
       ".pdf",
       ""
     ],
     [
       "-1",
-      "Software\\Classes\\Applications\\pdfcraft.exe\\shell\\open\\command",
+      "Software\\Classes\\Applications\\MeroPDFEditor.exe\\shell\\open\\command",
       "",
       "\"[#PdfcraftExe]\" \"%1\""
     ],
