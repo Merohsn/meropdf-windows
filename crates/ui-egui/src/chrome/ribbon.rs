@@ -385,13 +385,11 @@ use craft::ui::runtime::env::Label;
 use crate::PdfCraftApp;
 
 /// The width one button keeps, so a group's length is known before it is drawn.
-const BUTTON: f32 = 78.0;
-/// What a group adds around its buttons: the space either side of them.
-const GROUP_PAD: f32 = 22.0;
-/// The height of the button row inside a group.
-const ROW_HEIGHT: f32 = 62.0;
-/// The height of the tab strip above the groups.
-const STRIP_HEIGHT: f32 = 30.0;
+const BUTTON: f32 = 80.0;
+/// What a group adds around its buttons.
+const GROUP_PAD: f32 = 18.0;
+/// How wide a collapsed group's button is, before its name is measured.
+const COLLAPSED: f32 = 26.0;
 
 /// Where the ribbon keeps the tab it shows between passes.
 fn tab_memory() -> egui::Id {
@@ -412,28 +410,27 @@ fn natural_width(group: &Group) -> f32 {
 /// right into one button each that opens the group's commands in a flyout.
 pub(crate) fn show(app: &mut PdfCraftApp, ui: &mut egui::Ui) {
     let mut at = shown_tab(ui);
-    ui.allocate_ui_with_layout(
-        egui::vec2(ui.available_width(), STRIP_HEIGHT),
-        egui::Layout::left_to_right(egui::Align::Center),
-        |ui| {
-            ui.spacing_mut().item_spacing.x = 2.0;
-            for (n, tab) in TABS.iter().enumerate() {
-                let out = ui.add(egui::Button::new(egui::RichText::new(tab.name).size(12.5)).frame(false));
-                if out.clicked() {
-                    at = n;
-                }
-                if n == at {
-                    // The open tab's own red rule, under its label.
-                    let rect = out.rect;
-                    ui.painter().rect_filled(
-                        egui::Rect::from_min_max(egui::pos2(rect.left() + 6.0, rect.bottom() - 2.0), egui::pos2(rect.right() - 6.0, rect.bottom())),
-                        1.0,
-                        ui.visuals().selection.bg_fill,
-                    );
-                }
+    // The strip sizes itself: a fixed height would squeeze the labels out of the buttons.
+    ui.horizontal(|ui| {
+        ui.spacing_mut().item_spacing.x = 2.0;
+        for (n, tab) in TABS.iter().enumerate() {
+            let text = egui::RichText::new(tab.name).size(12.5);
+            let text = if n == at { text.color(ui.visuals().selection.bg_fill).strong() } else { text };
+            let out = ui.add(egui::Button::new(text).frame(false).min_size(egui::vec2(0.0, 28.0)));
+            if out.clicked() {
+                at = n;
             }
-        },
-    );
+            if n == at {
+                // The open tab's own red rule, under its label.
+                let rect = out.rect;
+                ui.painter().rect_filled(
+                    egui::Rect::from_min_max(egui::pos2(rect.left() + 6.0, rect.bottom() - 2.0), egui::pos2(rect.right() - 6.0, rect.bottom())),
+                    1.0,
+                    ui.visuals().selection.bg_fill,
+                );
+            }
+        }
+    });
     ui.data_mut(|d| d.insert_temp(tab_memory(), at));
 
     let room = ui.available_width();
@@ -448,26 +445,24 @@ pub(crate) fn show(app: &mut PdfCraftApp, ui: &mut egui::Ui) {
             break;
         }
     }
-    ui.allocate_ui_with_layout(
-        egui::vec2(ui.available_width(), ROW_HEIGHT + 20.0),
-        egui::Layout::left_to_right(egui::Align::Min),
-        |ui| {
-            ui.spacing_mut().item_spacing.x = 0.0;
-            for group in &groups[..fit] {
-                open_group(app, ui, group);
+    ui.horizontal(|ui| {
+        ui.spacing_mut().item_spacing.x = 0.0;
+        for (n, group) in groups.iter().enumerate() {
+            if n > 0 {
+                ui.separator();
             }
-            for group in &groups[fit..] {
+            if n < fit {
+                open_group(app, ui, group);
+            } else {
                 collapsed_group(app, ui, group);
             }
-        },
-    );
+        }
+    });
 }
 
-/// One group, drawn in full: its buttons in a row, its name under them, a rule at its right.
-fn open_group(app: &mut PdfCraftApp, ui: &mut egui::Ui, group: &'static Group) {
-    let width = natural_width(group);
-    let start = ui.cursor().min;
-    ui.allocate_ui_with_layout(egui::vec2(width, ROW_HEIGHT + 18.0), egui::Layout::top_down(egui::Align::Center), |ui| {
+/// One group, drawn in full: its buttons in a row, its name under them.
+fn open_group(_app: &mut PdfCraftApp, ui: &mut egui::Ui, group: &'static Group) {
+    ui.allocate_ui_with_layout(egui::vec2(natural_width(group), 0.0), egui::Layout::top_down(egui::Align::Center), |ui| {
         ui.spacing_mut().item_spacing = egui::vec2(2.0, 2.0);
         ui.horizontal(|ui| {
             for item in group.items {
@@ -476,9 +471,6 @@ fn open_group(app: &mut PdfCraftApp, ui: &mut egui::Ui, group: &'static Group) {
         });
         ui.label(egui::RichText::new(group.name).size(10.5).color(ui.visuals().weak_text_color()));
     });
-    let rect = egui::Rect::from_min_size(start, egui::vec2(width, ROW_HEIGHT + 18.0));
-    let line = ui.visuals().widgets.noninteractive.bg_stroke.color;
-    ui.painter().vline(rect.right(), rect.top() + 4.0..=rect.bottom() - 4.0, egui::Stroke::new(1.0, line));
 }
 
 /// One button: the command's icon over the command's own label, bound to the command so its enabled state and its
@@ -493,12 +485,14 @@ fn button(ui: &mut egui::Ui, item: &'static Item) {
 
 /// A group the row had no room for: one button carrying the group's name, which opens the group's commands under it.
 fn collapsed_group(app: &mut PdfCraftApp, ui: &mut egui::Ui, group: &'static Group) {
-    let label = format!("{} ▾", group.name);
-    let width = 26.0 + ui.painter().layout_no_wrap(label.clone(), egui::FontId::proportional(11.5), egui::Color32::BLACK).size().x;
-    let out = ui.allocate_ui_with_layout(egui::vec2(width, ROW_HEIGHT + 18.0), egui::Layout::top_down(egui::Align::Center), |ui| {
-        Button::new(label).least_width(LeastWidth::Points((width - 6.0) as u16)).show(ui)
-    });
-    let opener = out.inner;
+    let label = format!("{} \u{25be}", group.name);
+    let width = COLLAPSED
+        + ui.painter().layout_no_wrap(label.clone(), egui::FontId::proportional(11.5), egui::Color32::BLACK).size().x;
+    let opener = ui
+        .allocate_ui_with_layout(egui::vec2(width, 0.0), egui::Layout::top_down(egui::Align::Center), |ui| {
+            Button::new(label).least_width(LeastWidth::Points((width - 6.0) as u16)).show(ui)
+        })
+        .inner;
     let entries: Vec<Entry<usize>> = group
         .items
         .iter()
