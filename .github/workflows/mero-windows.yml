@@ -120,11 +120,17 @@ jobs:
         with:
           key: mero-windows-${{ inputs.arch }}
 
+      # A shot that hangs must fail the job with its output, not sit in a step for an hour.
+      - name: Build the shot harness
+        shell: pwsh
+        run: cargo build --release --locked -p pdfcraft-ui-egui --example shot
+
       - name: Render the wide window
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force shots | Out-Null
-          cargo run --release --locked -p pdfcraft-ui-egui --example shot -- shots/ribbon-wide.png --size 1400x900 --scale 1
+          & target\release\examples\shot.exe shots/ribbon-wide.png --size 1400x900 --scale 1
+          if ($LASTEXITCODE -ne 0) { throw "the wide shot failed, exit $LASTEXITCODE" }
 
       - name: Render the narrow window
         shell: pwsh
@@ -132,7 +138,9 @@ jobs:
           $shotArgs = @("shots/ribbon-narrow.png", "--size", "${{ inputs.narrow }}", "--scale", "1")
           $clicks = "${{ inputs.clicks }}"
           if ($clicks) { foreach ($c in $clicks.Split(';')) { if ($c) { $shotArgs += @("--click", $c) } } }
-          cargo run --release --locked -p pdfcraft-ui-egui --example shot -- @shotArgs
+          $p = Start-Process -FilePath "target\release\examples\shot.exe" -ArgumentList $shotArgs -PassThru -NoNewWindow
+          if (-not $p.WaitForExit(240000)) { $p.Kill(); throw "the narrow shot hung for 4 minutes and was killed" }
+          if ($p.ExitCode -ne 0) { throw "the narrow shot failed, exit $($p.ExitCode)" }
 
       - uses: actions/upload-artifact@v4
         with:

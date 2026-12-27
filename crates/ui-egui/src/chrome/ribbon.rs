@@ -462,7 +462,7 @@ pub(crate) fn show(app: &mut PdfCraftApp, ui: &mut egui::Ui) {
 
 /// One group, drawn in full: its buttons in a row, its name under them.
 fn open_group(_app: &mut PdfCraftApp, ui: &mut egui::Ui, group: &'static Group) {
-    ui.allocate_ui_with_layout(egui::vec2(natural_width(group), 0.0), egui::Layout::top_down(egui::Align::Center), |ui| {
+    ui.vertical(|ui| {
         ui.spacing_mut().item_spacing = egui::vec2(2.0, 2.0);
         ui.horizontal(|ui| {
             for item in group.items {
@@ -489,7 +489,8 @@ fn collapsed_group(app: &mut PdfCraftApp, ui: &mut egui::Ui, group: &'static Gro
     let width = COLLAPSED
         + ui.painter().layout_no_wrap(label.clone(), egui::FontId::proportional(11.5), egui::Color32::BLACK).size().x;
     let opener = ui
-        .allocate_ui_with_layout(egui::vec2(width, 0.0), egui::Layout::top_down(egui::Align::Center), |ui| {
+        .vertical(|ui| {
+            ui.add_space(6.0);
             Button::new(label).least_width(LeastWidth::Points((width - 6.0) as u16)).show(ui)
         })
         .inner;
