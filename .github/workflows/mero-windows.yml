@@ -11,6 +11,16 @@ on:
         type: choice
         options: [x64, arm64]
         default: x64
+      shots:
+        description: "Also render the interface screenshots"
+        type: boolean
+        default: false
+      narrow:
+        description: "Narrow window for the second screenshot, WxH"
+        default: "1100x800"
+      clicks:
+        description: "Points to click in the narrow screenshot, as x,y;x,y"
+        default: ""
 
 permissions:
   contents: read
@@ -88,4 +98,39 @@ jobs:
           path: |
             dist/release/*.msi
             dist/release/*.zip
+          if-no-files-found: error
+
+  # The interface as a person sees it, rendered by the shot harness (egui_kittest + wgpu, no desktop needed): the wide
+  # window with every group open, and a narrow one where the row had to collapse a group, optionally clicked open.
+  shots:
+    if: ${{ inputs.shots }}
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: mero-windows-${{ inputs.arch }}
+
+      - name: Render the wide window
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force shots | Out-Null
+          cargo run --locked -p pdfcraft-ui-egui --example shot -- shots/ribbon-wide.png --size 1400x900 --scale 1
+
+      - name: Render the narrow window
+        shell: pwsh
+        run: |
+          $shotArgs = @("shots/ribbon-narrow.png", "--size", "${{ inputs.narrow }}", "--scale", "1")
+          $clicks = "${{ inputs.clicks }}"
+          if ($clicks) { foreach ($c in $clicks.Split(';')) { if ($c) { $shotArgs += @("--click", $c) } } }
+          cargo run --locked -p pdfcraft-ui-egui --example shot -- @shotArgs
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mero-ribbon-shots
+          path: shots/*.png
           if-no-files-found: error
