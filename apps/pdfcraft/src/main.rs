@@ -713,13 +713,27 @@ fn install_taskbar_icon(png: &[u8], set: impl FnOnce(winit::window::Icon)) {
 }
 
 /// Install both window icons before the first frame. eframe's icon setter is disabled in
-/// `native_options`, so it cannot replace the full-resolution taskbar/Alt+Tab icon (#3818).
+/// `native_options`, so it cannot replace the taskbar icon (#3818).
+///
+/// Both are taken from the exe's own icon (build.rs) at the size Windows draws them, so the frames
+/// the icon carries are used as drawn: the artwork keeps its lettering down to 48 px and is
+/// simplified below that, and one large bitmap scaled down to 32 px would throw that away. The
+/// bundled PNG is the fallback when the resource cannot be read.
 #[cfg(target_os = "windows")]
 fn set_taskbar_icon(window: &winit::window::Window) {
     use winit::platform::windows::{IconExtWindows as _, WindowExtWindows as _};
-    install_taskbar_icon(app_icon_png(), |icon| window.set_taskbar_icon(Some(icon)));
-    // The title bar's icon: the small image drawn for this scale in the exe's own icon (build.rs).
-    let side = (16.0 * window.scale_factor()).round().clamp(16.0, 256.0) as u32;
+    let dpi = window.scale_factor();
+    // The taskbar button (ICON_BIG): 32 px at 100% display scaling.
+    let big = (32.0 * dpi).round().clamp(32.0, 256.0) as u32;
+    match winit::window::Icon::from_resource(1, Some(winit::dpi::PhysicalSize::new(big, big))) {
+        Ok(icon) => window.set_taskbar_icon(Some(icon)),
+        Err(e) => {
+            log::warn!("taskbar icon: {e}");
+            install_taskbar_icon(app_icon_png(), |icon| window.set_taskbar_icon(Some(icon)));
+        }
+    }
+    // The title bar's icon: the small image drawn for this scale in the exe's own icon.
+    let side = (16.0 * dpi).round().clamp(16.0, 256.0) as u32;
     match winit::window::Icon::from_resource(1, Some(winit::dpi::PhysicalSize::new(side, side))) {
         Ok(icon) => window.set_window_icon(Some(icon)),
         Err(e) => log::warn!("window icon: {e}"),

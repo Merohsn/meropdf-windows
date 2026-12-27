@@ -1585,14 +1585,14 @@ sha256 = "fca7e7a0e34cc5c5ecae5bca97ee896aac68c4a34b088bc3a0b3271484f23974"
 
 [[asset]]
 path = "assets/app-icon/pdfcraft.ico"
-title = "PdfCraft app icon (Windows .ico, 16-256 px)"
+title = "MeroPDF Editor app icon (Windows .ico, 16-256 px)"
 author = "PdfCraft contributors (drawn by the project owner in ArtCraft)"
 source = "Contributor-original (see assets/app-icon/README.md)"
 licence = "MIT OR Apache-2.0"
 licence_file = "assets/app-icon/LICENSE.txt"
 kind = "icon"
-usage = "Embedded in pdfcraft.exe by apps/pdfcraft/build.rs (Explorer, taskbar, Start menu, Alt-Tab)"
-sha256 = "709271d66e07710a3f785ea21b0c85c5228eaf8bebe5058bc0f71f9ef20749eb"
+usage = "Embedded in MeroPDFEditor.exe by apps/pdfcraft/build.rs (Explorer, taskbar, Start menu, Alt-Tab)"
+sha256 = "5983e2f7f62bf86c1276f0cf5847cd34d6d5b93030d8b0b0a054ceb94ac28c26"
 
 [[asset]]
 path = "assets/app-icon/pdfcraft-nightly-1024.png"
@@ -1651,14 +1651,14 @@ sha256 = "c129f1b538ce16e3c3fa0d89d3301038c51249ba5d61bfd98c46e69cfdf5c316"
 
 [[asset]]
 path = "assets/app-icon/pdfcraft-document.ico"
-title = "PdfCraft PDF document icon (Windows .ico, 16-256 px)"
+title = "MeroPDF Editor PDF document icon (Windows .ico, 16-256 px)"
 author = "Lucide Icons and Contributors (document outline); PdfCraft contributors (PDF badge, lettering and composition)"
 source = "https://github.com/lucide-icons/lucide (npm lucide-static 1.49.0, icons/file-text.svg); contributor-original composition (assets/app-icon/README.md)"
 licence = "ISC AND (MIT OR Apache-2.0)"
 licence_file = "assets/app-icon/LICENSE-document.txt"
 kind = "icon"
-usage = "Embedded in pdfcraft.exe as resource 2; the Windows installer uses it for PdfCraft.Document and Applications/pdfcraft.exe PDF file associations"
-sha256 = "910be5e0ecdc94ce00368077ca1bef449bd5d62a75516feeb37884296c6fac4d"
+usage = "Embedded in MeroPDFEditor.exe as resource 2; the Windows installer uses it for PdfCraft.Document and Applications/MeroPDFEditor.exe PDF file associations"
+sha256 = "e0ba2b4f7b1120432c1ccef8342c529318a7cf1144bd40147558702e30311382"
 
 [[asset]]
 path = "assets/app-icon/hicolor/16x16/apps/ai.storyteller.pdfcraft.png"
