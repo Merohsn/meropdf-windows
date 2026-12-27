@@ -410,8 +410,12 @@ fn natural_width(group: &Group) -> f32 {
 /// right into one button each that opens the group's commands in a flyout.
 pub(crate) fn show(app: &mut PdfCraftApp, ui: &mut egui::Ui) {
     let mut at = shown_tab(ui);
-    // The strip sizes itself: a fixed height would squeeze the labels out of the buttons.
-    ui.horizontal(|ui| {
+    // The strip is given its own height: inside a content-sized slot a bare row of frameless buttons collapses to
+    // the height of its text and the labels end up as a squashed line over the group row.
+    ui.allocate_ui_with_layout(
+        egui::vec2(ui.available_width(), 30.0),
+        egui::Layout::left_to_right(egui::Align::Center),
+        |ui| {
         ui.spacing_mut().item_spacing.x = 2.0;
         for (n, tab) in TABS.iter().enumerate() {
             let text = egui::RichText::new(tab.name).size(12.5);
@@ -490,7 +494,7 @@ fn collapsed_group(app: &mut PdfCraftApp, ui: &mut egui::Ui, group: &'static Gro
         + ui.painter().layout_no_wrap(label.clone(), egui::FontId::proportional(11.5), egui::Color32::BLACK).size().x;
     let opener = ui
         .vertical(|ui| {
-            ui.add_space(6.0);
+            ui.add_space(18.0);
             Button::new(label).least_width(LeastWidth::Points((width - 6.0) as u16)).show(ui)
         })
         .inner;
