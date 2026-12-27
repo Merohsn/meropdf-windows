@@ -1592,10 +1592,7 @@ licence = "MIT OR Apache-2.0"
 licence_file = "assets/app-icon/LICENSE.txt"
 kind = "icon"
 usage = "Embedded in MeroPDFEditor.exe by apps/pdfcraft/build.rs (Explorer, taskbar, Start menu, Alt-Tab)"
-sha256 = "9bf7333d121efbff70035028c2d73e956eeebe18e0fa369a66125a1f13fdc89a"
-
-[[asset]]
-path = "assets/app-icon/pdfcraft-nightly-1024.png"
+sha256 = "0840b4ccab79f90e52829a3aa37a9cf3d19f9557cedbd1fad9703b0986abaa03"assets/app-icon/pdfcraft-nightly-1024.png"
 title = "PdfCraft Nightly app icon, 1024 px on Apple's icon grid"
 author = "PdfCraft contributors (derived from assets/app-icon/pdfcraft-1024.png)"
 source = "Contributor-original (see assets/app-icon/nightly-provenance.json)"
