@@ -310,7 +310,8 @@ try {
   foreach ($shortcut in $identity.shortcuts) {
     $row = @(Read-Rows $database ('SELECT `Name`, `Component_` FROM `Shortcut` WHERE `Shortcut` = ''{0}''' -f $shortcut.id) 2)
     if ($row.Count -ne 1) { throw "The package has no shortcut $($shortcut.id)." }
-    if ($row[0][0] -cne $shortcut.name) { throw "Shortcut $($shortcut.id) is named '$($row[0][0])', policy '$($shortcut.name)'." }
+    # The shortcut's file name can carry a generated 8.3 name too: SHORT|long.
+    if (($row[0][0] -split '\|')[-1] -cne $shortcut.name) { throw "Shortcut $($shortcut.id) is named '$($row[0][0])', policy '$($shortcut.name)'." }
     if ($row[0][1] -cne $shortcut.component) { throw "Shortcut $($shortcut.id) is in component '$($row[0][1])', policy '$($shortcut.component)'." }
   }
   foreach ($detection in $identity.upgradeDetection) {
