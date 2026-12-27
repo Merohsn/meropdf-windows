@@ -43,9 +43,13 @@ done
 mkdir -p "$DIR/hicolor/scalable/apps"
 cp "$SVG" "$DIR/hicolor/scalable/apps/$ID.svg"
 
-# Windows .ico: PNG-compressed entries, 16-256 px. The document icon has its own resource
-# in pdfcraft.exe; the app icon remains the first/default icon.
-for name in pdfcraft pdfcraft-document; do
+# Windows app icon: built from his master artwork by packaging/ico_frames.py, not from the SVG above,
+# because the app icon is no longer PdfCraft's traced lion. The rule is his: the whole drawing from 48 px
+# up, the mark alone below that, every frame rendered at its own size.
+python3 "$ROOT/packaging/ico_frames.py" "$DIR/meropdf-editor-2048.png" "$DIR/pdfcraft.ico"
+
+# The Windows PDF file icon keeps its own resource in pdfcraft.exe: PNG-compressed entries, 16-256 px.
+for name in pdfcraft-document; do
   ICO_PNGS=()
   for s in 16 20 24 32 40 48 64 128 256; do
     render "$DIR/$name.svg" "$s" "$TMP/$name-$s.png"
