@@ -19,7 +19,6 @@ use crate::{PdfCraftApp, side_panels};
 
 pub(crate) mod doc_tabs;
 mod mode_bar;
-mod ribbon;
 pub(crate) mod view_rail;
 
 pub(crate) const HOME_ICON: &str = "home";
@@ -48,13 +47,6 @@ pub(crate) fn shell(app: &mut PdfCraftApp, ui: &mut egui::Ui) {
         .title_follows_lights(true)
         .title_bar(|_| None, |ui, _, app: &mut PdfCraftApp| title_bar(app, ui))
         .top(Slot::new("modes").visible(modes_visible), |_| None, |ui, _, app: &mut PdfCraftApp| mode_bar::show(app, ui))
-        // The ribbon: eleven tabs of command groups, as PDF-XChange draws them, over the commands the engine
-        // already has. It takes the height of two toolbars and nothing else; the page area below is untouched.
-        .top(
-            Slot::new("ribbon").visible(window_ui && !hidden.toolbar),
-            |_| None,
-            |ui, _, app: &mut PdfCraftApp| ribbon::show(app, ui),
-        )
         .top(
             Slot::new("view-rail-top").visible(controls_bar),
             |_| None,
