@@ -66,6 +66,8 @@ fn main() -> Result<(), String> {
     let (mut size, mut scale) = (egui::vec2(1440.0, 900.0), 2.0f32);
     let mut width: Option<u32> = None;
     let mut ocr_verify = false;
+    // Points to click, in the shot's own coordinates, before it is taken: a popup a person would have opened.
+    let mut clicks: Vec<(f32, f32)> = Vec::new();
     while let Some(a) = args.next() {
         match a.strip_prefix("--") {
             Some("size") => {
@@ -76,6 +78,11 @@ fn main() -> Result<(), String> {
             Some("scale") => scale = args.next().and_then(|v| v.parse().ok()).ok_or("bad --scale")?,
             Some("width") => width = Some(args.next().and_then(|v| v.parse().ok()).ok_or("bad --width")?),
             Some("ocr-verify") => ocr_verify = args.next().is_some_and(|v| v == "on"),
+            Some("click") => {
+                let v = args.next().unwrap_or_default();
+                let (x, y) = v.split_once(',').ok_or("--click X,Y")?;
+                clicks.push((x.parse().map_err(|_| "bad --click x")?, y.parse().map_err(|_| "bad --click y")?));
+            }
             Some(k) => opts.push((k.to_string(), args.next().unwrap_or_default())),
             None => file = Some(a),
         }
@@ -114,6 +121,15 @@ fn main() -> Result<(), String> {
             }
         }
         std::thread::sleep(Duration::from_millis(30));
+    }
+    for (x, y) in &clicks {
+        let at = egui::pos2(*x, *y);
+        harness.hover_at(at);
+        harness.run_steps(1);
+        harness.drag_at(at);
+        harness.run_steps(1);
+        harness.drop_at(at);
+        harness.run_steps(6);
     }
     let mut image = harness.render()?;
     if let Some(w) = width.filter(|w| *w < image.width()) {

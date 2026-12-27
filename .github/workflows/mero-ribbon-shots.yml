@@ -1,0 +1,58 @@
+name: Mero ribbon screenshots
+
+# Renders the real window with the shot harness (egui_kittest + wgpu, no desktop needed) at the widths a person
+# judges the ribbon at: a wide window with every group open, and a narrow one with a group collapsed and its flyout
+# open. Nothing is published; the images come back as an artifact.
+on:
+  workflow_dispatch:
+    inputs:
+      wide:
+        description: "Wide window, WxH"
+        default: "1400x900"
+      narrow:
+        description: "Narrow window, WxH"
+        default: "1100x800"
+      clicks:
+        description: "Points to click in the narrow shot, as x,y;x,y"
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mero-ribbon-shots-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  shots:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      # The same cache the release build keeps, so this starts warm instead of compiling the workspace cold.
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: mero-windows-x64
+
+      - name: Render the wide window
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force shots | Out-Null
+          cargo run --locked -p pdfcraft-ui-egui --example shot -- shots/ribbon-wide.png --size ${{ inputs.wide }} --scale 1
+
+      - name: Render the narrow window
+        shell: pwsh
+        run: |
+          $clicks = "${{ inputs.clicks }}"
+          $args = @("shots/ribbon-narrow.png", "--size", "${{ inputs.narrow }}", "--scale", "1")
+          if ($clicks) { foreach ($c in $clicks.Split(';')) { if ($c) { $args += @("--click", $c) } } }
+          cargo run --locked -p pdfcraft-ui-egui --example shot -- @args
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mero-ribbon-shots
+          path: shots/*.png
+          if-no-files-found: error
