@@ -513,7 +513,9 @@ fn collapsed_group(app: &mut PdfCraftApp, ui: &mut egui::Ui, group: &'static Gro
     // the top edge of the ribbon.
     let opener = ui
         .allocate_ui_with_layout(
-            egui::vec2(width, RIBBON - STRIP - CAPTION),
+            // Room for the label and its chevron: the box is a cap, so it has to be wider than the least width the
+            // button asks for, or the label comes back truncated as "Ed...".
+            egui::vec2(width + 28.0, RIBBON - STRIP - CAPTION),
             egui::Layout::left_to_right(egui::Align::Center),
             |ui| Button::new(label).least_width(LeastWidth::Points((width - 6.0) as u16)).show(ui),
         )
