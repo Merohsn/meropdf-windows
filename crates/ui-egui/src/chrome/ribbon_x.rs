@@ -386,6 +386,7 @@ fn column(app: &mut PdfCraftApp, ui: &mut egui::Ui, items: &[&'static Item]) {
     }
     let _ = Stack::new().gap(Gap::Tight).show(ui, |ui, _| {
         for item in items {
+            let item: &'static Item = item;
             if item.menu.is_empty() {
                 Button::command(item.id).icon(IconSpec::svg(IconId::new(item.icon))).arrangement(Arrangement::Inline).show(ui);
             } else {
@@ -422,7 +423,7 @@ fn menu_button(app: &mut PdfCraftApp, ui: &mut egui::Ui, item: &'static Item, ar
         .collect();
     let picked = Menu::new(label).opened_by(&opener, Trigger::Click).pick(ui, &entries).picked;
     if let Some(n) = picked
-        && let Some(id) = ids.get(n)
+        && let Some(id) = ids.get(n).copied()
     {
         app.run_command(ui.ctx(), id);
     }
