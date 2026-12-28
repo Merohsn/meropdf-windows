@@ -33,7 +33,10 @@ pub(crate) fn shell(app: &mut PdfCraftApp, ui: &mut egui::Ui) {
     // Production's dialogs end with their buttons: no close x in the title row.
     craft::ui::dialog::set_close_button(ui.ctx(), false);
     let hidden = app.hidden_interface();
-    let modes_visible = !hidden.mode_bar(app.native_menu.is_some());
+    // The ribbon is the top of the window: its tabs carry what the menu bar and the mode strip did, which is the
+    // shape he approved. Showing both put two rows of tabs over each other.
+    let ribbon_visible = window_ui && !hidden.toolbar;
+    let modes_visible = !ribbon_visible && !hidden.mode_bar(app.native_menu.is_some());
     let window_ui = !hidden.window_ui;
     let fallback_rail = window_ui && !app.rail_controls_top && side_panels::rail_anchor(app).is_none();
     // The view controls in a bar above the document (#5240): the bar is its own row, so it never covers the page.
@@ -53,7 +56,7 @@ pub(crate) fn shell(app: &mut PdfCraftApp, ui: &mut egui::Ui) {
         .top(
             // Content: the slot takes the height the ribbon needs - a tab strip over a group row - instead of the
             // options bar's single line, which is what clipped the labels and the captions in the first renders.
-            Slot::new("ribbon").size(SlotSize::Content).visible(window_ui && !hidden.toolbar),
+            Slot::new("ribbon").size(SlotSize::Content).visible(ribbon_visible),
             |_| None,
             |ui, _, app: &mut PdfCraftApp| ribbon::show(app, ui),
         )
