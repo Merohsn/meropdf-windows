@@ -16,7 +16,7 @@ use craft::keymap::mnemonic::literal;
 use craft::menu::ribbon::{RibbonBody, RibbonFit, RibbonLook};
 use craft::menu::{Ribbon, RibbonGroup, RibbonTab};
 use craft::ui::buttons::{Arrangement, Button};
-use craft::ui::contract::{Bind, Entry, Gap, Show as _, Trigger};
+use craft::ui::contract::{Bind, Entry, Gap, Show as _, ShowContainer as _, Trigger};
 use craft::ui::layout_components::Stack;
 use craft::ui::menu::Menu;
 use craft::ui::primitives::IconSpec;
