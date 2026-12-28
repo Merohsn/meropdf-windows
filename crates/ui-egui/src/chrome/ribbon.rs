@@ -408,59 +408,82 @@ fn natural_width(group: &Group) -> f32 {
 
 /// The ribbon: the tab strip, then the selected tab's groups, with the groups that no longer fit collapsed from the
 /// right into one button each that opens the group's commands in a flyout.
+///
+/// The whole ribbon is laid out at its own height. A content-sized slot measures what it is given, and a bare row of
+/// buttons followed by a caption line used to come back short of the caption, which was then painted under the slot's
+/// edge and cut in half. The strip, the buttons and the caption now have room named here.
+const STRIP: f32 = 30.0;
+const RIBBON: f32 = 118.0;
+
 pub(crate) fn show(app: &mut PdfCraftApp, ui: &mut egui::Ui) {
     let mut at = shown_tab(ui);
-    // The strip is given its own height: inside a content-sized slot a bare row of frameless buttons collapses to
-    // the height of its text and the labels end up as a squashed line over the group row.
-    ui.allocate_ui_with_layout(
-        egui::vec2(ui.available_width(), 30.0),
-        egui::Layout::left_to_right(egui::Align::Center),
-        |ui| {
-        ui.spacing_mut().item_spacing.x = 2.0;
-        for (n, tab) in TABS.iter().enumerate() {
-            let text = egui::RichText::new(tab.name).size(12.5);
-            let text = if n == at { text.color(ui.visuals().selection.bg_fill).strong() } else { text };
-            let out = ui.add(egui::Button::new(text).frame(false).min_size(egui::vec2(0.0, 28.0)));
-            if out.clicked() {
-                at = n;
-            }
-            if n == at {
-                // The open tab's own red rule, under its label.
-                let rect = out.rect;
-                ui.painter().rect_filled(
-                    egui::Rect::from_min_max(egui::pos2(rect.left() + 6.0, rect.bottom() - 2.0), egui::pos2(rect.right() - 6.0, rect.bottom())),
-                    1.0,
-                    ui.visuals().selection.bg_fill,
-                );
-            }
-        }
-    });
-    ui.data_mut(|d| d.insert_temp(tab_memory(), at));
+    let full = egui::vec2(ui.available_width(), RIBBON);
+    ui.allocate_ui_with_layout(full, egui::Layout::top_down(egui::Align::Min), |ui| {
+        ui.set_min_size(full);
+        ui.spacing_mut().item_spacing.y = 0.0;
+        ui.allocate_ui_with_layout(
+            egui::vec2(full.x, STRIP),
+            egui::Layout::left_to_right(egui::Align::Center),
+            |ui| {
+                ui.spacing_mut().item_spacing.x = 12.0;
+                for (n, tab) in TABS.iter().enumerate() {
+                    let text = egui::RichText::new(tab.name).size(13.0);
+                    // The open tab in the app's red with its rule under it; the others in the window's own text colour,
+                    // so they read as tabs and not as a grey run of labels.
+                    let text = if n == at {
+                        text.color(ui.visuals().selection.bg_fill).strong()
+                    } else {
+                        text.color(ui.visuals().text_color())
+                    };
+                    let out = ui.add(egui::Button::new(text).frame(false).min_size(egui::vec2(0.0, STRIP)));
+                    if out.clicked() {
+                        at = n;
+                    }
+                    if n == at {
+                        let rect = out.rect;
+                        ui.painter().rect_filled(
+                            egui::Rect::from_min_max(
+                                egui::pos2(rect.left() + 2.0, rect.bottom() - 3.0),
+                                egui::pos2(rect.right() - 2.0, rect.bottom() - 1.0),
+                            ),
+                            1.0,
+                            ui.visuals().selection.bg_fill,
+                        );
+                    }
+                }
+            },
+        );
+        ui.data_mut(|d| d.insert_temp(tab_memory(), at));
 
-    let room = ui.available_width();
-    let groups = TABS[at].groups;
-    // The groups that fit, left to right; the first that does not takes the rest of the row with it.
-    let mut fit = groups.len();
-    let mut used = 0.0;
-    for (n, group) in groups.iter().enumerate() {
-        used += natural_width(group);
-        if used > room {
-            fit = n;
-            break;
-        }
-    }
-    ui.horizontal(|ui| {
-        ui.spacing_mut().item_spacing.x = 0.0;
+        let room = full.x;
+        let groups = TABS[at].groups;
+        // The groups that fit, left to right; the first that does not takes the rest of the row with it.
+        let mut fit = groups.len();
+        let mut used = 0.0;
         for (n, group) in groups.iter().enumerate() {
-            if n > 0 {
-                ui.separator();
-            }
-            if n < fit {
-                open_group(app, ui, group);
-            } else {
-                collapsed_group(app, ui, group);
+            used += natural_width(group);
+            if used > room {
+                fit = n;
+                break;
             }
         }
+        ui.allocate_ui_with_layout(
+            egui::vec2(room, RIBBON - STRIP),
+            egui::Layout::left_to_right(egui::Align::Min),
+            |ui| {
+                ui.spacing_mut().item_spacing.x = 0.0;
+                for (n, group) in groups.iter().enumerate() {
+                    if n > 0 {
+                        ui.separator();
+                    }
+                    if n < fit {
+                        open_group(app, ui, group);
+                    } else {
+                        collapsed_group(app, ui, group);
+                    }
+                }
+            },
+        );
     });
 }
 
