@@ -417,30 +417,39 @@ fn shown_tab(ui: &egui::Ui) -> usize {
     ui.data(|d| d.get_temp::<usize>(tab_memory())).unwrap_or(0).min(TABS.len() - 1)
 }
 
+/// How tall the ribbon stands: the strip, a large button's icon over a two-line label, and the
+/// group titles under them. The shell's slot takes its content's height, and a bare row measures
+/// short of its own captions, so the ribbon names the room it needs.
+const RIBBON: f32 = 116.0;
+
 /// The ribbon: File, then the tabs, then the shown tab's groups.
 pub(crate) fn show(app: &mut PdfCraftApp, ui: &mut egui::Ui) {
     let mut at = shown_tab(ui);
     let tabs: Vec<RibbonTab<usize>> = TABS.iter().enumerate().map(|(n, tab)| RibbonTab::new(n, tab.name)).collect();
-    let out = ui
-        .horizontal(|ui| {
-            // File is not a tab of groups: it opens the File menu the window already has.
-            file_tab(app, ui);
-            Ribbon::new("MeroPDF ribbon", &tabs, Bind::bound(&mut at))
-                .look(LOOK)
-                .show(ui, |ribbon, key| {
-                    let tab = &TABS[*key];
-                    for group in tab.groups {
-                        ribbon.group(RibbonGroup::new(group.name, group.name, IconId::new(group.icon).into()), |ui| {
-                            body(app, ui, group);
-                        });
-                    }
-                })
-        })
-        .inner;
-    if let Some(key) = out.shown {
-        at = key;
-    }
-    ui.data_mut(|d| d.insert_temp(tab_memory(), at));
+    let full = egui::vec2(ui.available_width(), RIBBON);
+    ui.allocate_ui_with_layout(full, egui::Layout::top_down(egui::Align::Min), |ui| {
+        ui.set_min_size(full);
+        let out = ui
+            .horizontal(|ui| {
+                // File is not a tab of groups: it opens the File menu the window already has.
+                file_tab(app, ui);
+                Ribbon::new("MeroPDF ribbon", &tabs, Bind::bound(&mut at))
+                    .look(LOOK)
+                    .show(ui, |ribbon, key| {
+                        let tab = &TABS[*key];
+                        for group in tab.groups {
+                            ribbon.group(RibbonGroup::new(group.name, group.name, IconId::new(group.icon).into()), |ui| {
+                                body(app, ui, group);
+                            });
+                        }
+                    })
+            })
+            .inner;
+        if let Some(key) = out.shown {
+            at = key;
+        }
+        ui.data_mut(|d| d.insert_temp(tab_memory(), at));
+    });
 }
 
 /// One group's content: large buttons and columns of small rows, in the order the group lists them.
