@@ -430,7 +430,12 @@ pub(crate) fn page_tool<'a>(
         },
         QuickTool::Link => Arm::Area(Box::new(LinkTool::new(session, cx.pages, cx.info, *press))),
         QuickTool::SignArea { certify } => Arm::SignArea(SignAreaTool::new(certify, &mut session.box_drag, cx.pages, cx.rotation, cx.info)),
-        QuickTool::Snapshot => Arm::Snapshot(SnapshotTool::new(&mut session.box_drag, cx.pages, cx.rotation, size)),
+        QuickTool::Snapshot => {
+            // The kept area comes in with the tool so its grips resize it: a drag on a grip copies again at the
+            // size it was dragged to.
+            let kept = session.area_pick;
+            Arm::Snapshot(SnapshotTool::new(&mut session.box_drag, cx.pages, cx.rotation, size, kept))
+        }
     };
     PageTool {
         arm,
