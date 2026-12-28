@@ -685,7 +685,7 @@ fn open_row(app: &mut PdfCraftApp, ui: &mut egui::Ui, row: &Row) {
 fn collapsed_row(app: &mut PdfCraftApp, ui: &mut egui::Ui, row: &Row) {
     let name = row.name();
     let commands = row.commands();
-    let label = format!("{} \u{{25be}}", name);
+    let label = format!("{} \u{25be}", name);
     let width = COLLAPSED
         + ui.painter().layout_no_wrap(label.clone(), egui::FontId::proportional(11.5), egui::Color32::BLACK).size().x;
     // Centred in the button row, so a collapsed group sits level with the open groups' buttons instead of riding
