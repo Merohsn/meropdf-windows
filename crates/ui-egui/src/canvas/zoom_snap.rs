@@ -9,7 +9,9 @@ use craft::print::ui::HostedPrint;
 use craft::ui::canvas::{CanvasTool, ToolAction, ToolContext, ToolPath, ToolPointer};
 use craft::ui::canvas_controls::TaskBar;
 use craft::ui::contract::Show as _;
-use craft::ui::primitives::Draw;
+use craft::ui::primitives::{Draw, PaintShape};
+use craft::ui::style::UiTokens;
+use egui::{Pos2, Rect, Vec2, pos2};
 use pdfcraft_render::{RenderConfig, RenderRequest, RequestKind, Tile};
 
 use super::page_box_drag::{PageBoxDrag, page_under};
@@ -25,6 +27,50 @@ pub enum AreaChoice {
     Save,
 }
 
+/// A grip of the kept area: a corner or an edge midpoint, dragged to resize it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Grip {
+    Nw,
+    N,
+    Ne,
+    E,
+    Se,
+    S,
+    Sw,
+    W,
+}
+
+/// The side of a grip's square, in screen points.
+const GRIP: f32 = 9.0;
+/// How near a press has to land to take a grip.
+const GRIP_REACH: f32 = 7.0;
+
+/// The eight grip centres of a screen rectangle, in `Grip` order.
+fn grip_centres(r: Rect) -> [Pos2; 8] {
+    let (cx, cy) = (r.center().x, r.center().y);
+    [
+        r.left_top(),
+        pos2(cx, r.top()),
+        r.right_top(),
+        pos2(r.right(), cy),
+        r.right_bottom(),
+        pos2(cx, r.bottom()),
+        r.left_bottom(),
+        pos2(r.left(), cy),
+    ]
+}
+
+/// The grip of `screen` that `at` takes, if any.
+fn grip_at(screen: Rect, at: Pos2) -> Option<Grip> {
+    const GRIPS: [Grip; 8] = [Grip::Nw, Grip::N, Grip::Ne, Grip::E, Grip::Se, Grip::S, Grip::Sw, Grip::W];
+    grip_centres(screen)
+        .iter()
+        .zip(GRIPS)
+        .filter(|(centre, _)| centre.distance(at) <= GRIP_REACH)
+        .min_by(|a, b| a.0.distance(at).total_cmp(&b.0.distance(at)))
+        .map(|(_, grip)| grip)
+}
+
 /// The Snapshot tool, built per pass over the placed pages. A drag reports the page and the
 /// rectangle in page view points; a click with no drag, or under 2 points either way, reports nothing.
 pub(crate) struct SnapshotTool<'a> {
@@ -34,15 +80,35 @@ pub(crate) struct SnapshotTool<'a> {
     rotation: u16,
     /// The session's drag, kept from the press to the release.
     drag: &'a mut PageBoxDrag,
+    /// The area the last copy kept, whose grips resize it: the page and the rectangle in page view points.
+    area: Option<(usize, [f32; 4])>,
+    /// The grip a press took: which one, its page, and the screen rectangle the area had at the press.
+    grip: Option<(Grip, usize, Rect)>,
     done: Option<(usize, [f32; 4])>,
 }
 
 impl<'a> SnapshotTool<'a> {
     /// A tool over `placed`, in a view turned by `rotation`, with its rectangle in `drag`; `page_size_of` gives a
     /// page's size in view points.
-    pub(crate) fn new(drag: &'a mut PageBoxDrag, placed: &[PlacedPage], rotation: u16, page_size_of: impl Fn(usize) -> (f32, f32)) -> Self {
+    pub(crate) fn new(
+        drag: &'a mut PageBoxDrag,
+        placed: &[PlacedPage],
+        rotation: u16,
+        page_size_of: impl Fn(usize) -> (f32, f32),
+        area: Option<(usize, [f32; 4])>,
+    ) -> Self {
         let sizes = placed.iter().map(|p| (p.page, page_size_of(p.page))).collect();
-        Self { placed: placed.to_vec(), sizes, rotation, drag, done: None }
+        Self { placed: placed.to_vec(), sizes, rotation, drag, area, grip: None, done: None }
+    }
+
+    /// The kept area's page transform, its page and its rectangle on screen.
+    fn area_screen(&self) -> Option<(PageXform, usize, Rect)> {
+        let (page, rect) = self.area?;
+        let placed = self.placed.iter().find(|p| p.page == page)?;
+        let size = self.sizes.iter().find(|(p, _)| *p == page).map(|(_, s)| *s)?;
+        let xf = PageXform::of(placed, self.rotation, size);
+        let screen = xf.view_rect(rect);
+        Some((xf, page, screen))
     }
 
     /// The area the last release made, once.
@@ -53,6 +119,13 @@ impl<'a> SnapshotTool<'a> {
 
 impl CanvasTool for SnapshotTool<'_> {
     fn press(&mut self, pointer: &ToolPointer, _cx: &mut ToolContext<'_>) -> ToolAction {
+        // A press on one of the kept area's grips resizes that area instead of starting a new one.
+        if let Some((_, page, screen)) = self.area_screen()
+            && let Some(grip) = grip_at(screen, pointer.pos)
+        {
+            self.grip = Some((grip, page, screen));
+            return ToolAction::Claimed;
+        }
         match page_under(&self.placed, pointer.pos) {
             Some(placed) if self.drag.press(placed, pointer.pos) => ToolAction::Claimed,
             _ => ToolAction::Ignored,
@@ -60,10 +133,36 @@ impl CanvasTool for SnapshotTool<'_> {
     }
 
     fn drag(&mut self, pointer: &ToolPointer, _cx: &mut ToolContext<'_>) {
+        if let Some((grip, page, start)) = self.grip {
+            let Some((xf, _, _)) = self.area_screen() else { return };
+            let mut r = start;
+            match grip {
+                Grip::Nw => (r.min.x, r.min.y) = (pointer.pos.x, pointer.pos.y),
+                Grip::N => r.min.y = pointer.pos.y,
+                Grip::Ne => (r.max.x, r.min.y) = (pointer.pos.x, pointer.pos.y),
+                Grip::E => r.max.x = pointer.pos.x,
+                Grip::Se => (r.max.x, r.max.y) = (pointer.pos.x, pointer.pos.y),
+                Grip::S => r.max.y = pointer.pos.y,
+                Grip::Sw => (r.min.x, r.max.y) = (pointer.pos.x, pointer.pos.y),
+                Grip::W => r.min.x = pointer.pos.x,
+            }
+            // The area stays on its page: a grip dragged past the paper stops at its edge.
+            let r = Rect::from_two_pos(r.min, r.max).intersect(xf.rect);
+            let (a, b) = (xf.screen_to_view(r.left_top()), xf.screen_to_view(r.right_bottom()));
+            self.area = Some((page, [a.0.min(b.0), a.1.min(b.1), a.0.max(b.0), a.1.max(b.1)]));
+            return;
+        }
         self.drag.drag(pointer.pos);
     }
 
     fn release(&mut self, pointer: &ToolPointer, _cx: &mut ToolContext<'_>) {
+        // A grip let go copies the area at the size it was dragged to.
+        if let Some((_, page, _)) = self.grip.take() {
+            if let Some((_, rect)) = self.area {
+                self.done = Some((page, rect));
+            }
+            return;
+        }
         self.drag.drag(pointer.pos);
         let Some(scale) = self.drag.current().and_then(|(bounds, _)| self.placed.iter().find(|p| p.rect == bounds)).map(|p| p.scale as f32) else {
             self.drag.cancel();
@@ -81,11 +180,30 @@ impl CanvasTool for SnapshotTool<'_> {
         self.drag.cancel();
     }
 
-    fn paint(&self, _draw: &Draw<'_>, cx: &ToolContext<'_>) {
+    fn paint(&self, draw: &Draw<'_>, cx: &ToolContext<'_>) {
         self.drag.paint(cx);
+        if self.drag.is_active() {
+            return;
+        }
+        let Some((_, _, screen)) = self.area_screen() else { return };
+        let color = draw.role(|tokens| tokens.color.accent.solid);
+        for centre in grip_centres(screen) {
+            let square = Rect::from_center_size(centre, Vec2::splat(GRIP));
+            draw.fill(&PaintShape::Rect(square, UiTokens::corner(1.0)), color);
+        }
     }
 
     fn cursor(&self, cx: &ToolContext<'_>) -> Cursor {
+        if let (Some((_, _, screen)), Some(p)) = (self.area_screen(), cx.pointer)
+            && let Some(grip) = grip_at(screen, p.pos)
+        {
+            return Cursor::System(match grip {
+                Grip::Nw | Grip::Se => CursorIcon::ResizeNwSe,
+                Grip::Ne | Grip::Sw => CursorIcon::ResizeNeSw,
+                Grip::N | Grip::S => CursorIcon::ResizeVertical,
+                Grip::E | Grip::W => CursorIcon::ResizeHorizontal,
+            });
+        }
         if cx.pointer.is_some_and(|p| page_under(&self.placed, p.pos).is_some()) {
             Cursor::System(CursorIcon::Crosshair)
         } else {
