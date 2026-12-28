@@ -150,14 +150,6 @@ pub(crate) static TABS: &[Tab] = &[
                     Item { id: "comment.attach", icon: "paperclip" },
                 ],
             },
-            Group {
-                name: "Measure",
-                items: &[
-                    Item { id: "measure.distance", icon: "ruler" },
-                    Item { id: "measure.perimeter", icon: "ruler" },
-                    Item { id: "measure.area", icon: "ruler" },
-                ],
-            },
         ],
     },
     Tab {
