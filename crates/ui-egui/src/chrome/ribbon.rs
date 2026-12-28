@@ -420,6 +420,8 @@ pub(crate) fn show(app: &mut PdfCraftApp, ui: &mut egui::Ui) {
             egui::Layout::left_to_right(egui::Align::Center),
             |ui| {
                 ui.spacing_mut().item_spacing.x = 12.0;
+                // File first, as the mock and the reference have it: a tab that opens the app's own File menu.
+                file_tab(app, ui);
                 for (n, tab) in TABS.iter().enumerate() {
                     let text = egui::RichText::new(tab.name).size(13.0);
                     // The open tab in the app's red with its rule under it; the others in the window's own text colour,
@@ -479,6 +481,27 @@ pub(crate) fn show(app: &mut PdfCraftApp, ui: &mut egui::Ui) {
             },
         );
     });
+}
+
+/// The File tab: not a page of buttons but the app's own File menu, opened from the tab itself, which is the shape
+/// the mock draws. Nothing is duplicated: the entries are the commands the engine already files under the File menu,
+/// with their own labels, their own shortcuts and their own enabled state.
+fn file_tab(app: &mut PdfCraftApp, ui: &mut egui::Ui) {
+    let label = egui::RichText::new("File").size(13.0).color(ui.visuals().text_color());
+    let opener = ui.add(egui::Button::new(label).frame(false).min_size(egui::vec2(0.0, STRIP)));
+    let entries: Vec<Entry<&'static str>> = pdfcraft_engine::commands::menu("File")
+        .map(|spec| {
+            Entry::new(
+                spec.id,
+                Label::from(literal(&crate::i18n::menu_label(spec.id, spec.label))),
+            )
+            .enabled(app.command_enabled(spec))
+        })
+        .collect();
+    let picked = Menu::new("File".to_string()).opened_by(&opener, Trigger::Click).pick(ui, &entries).picked;
+    if let Some(id) = picked {
+        app.run_command(ui.ctx(), id);
+    }
 }
 
 /// One group, drawn in full: its buttons in a row, its name under them.
