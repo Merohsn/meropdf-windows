@@ -64,6 +64,89 @@ pub(crate) struct Tab {
 /// a promise the app does not keep.
 pub(crate) static TABS: &[Tab] = &[
     Tab {
+        name: "Home",
+        groups: &[
+            Group {
+                name: "Tools",
+                icon: "hand",
+                items: &[
+                    wide("view.hand_tool", "hand"),
+                    wide("view.select_tool", "mouse_pointer_2"),
+                    row("view.palette", "list"),
+                    row("edit.find", "search"),
+                    row("edit.advanced_search", "file-search"),
+                ],
+            },
+            Group {
+                name: "Clipboard",
+                icon: "copy",
+                items: &[
+                    wide("edit.copy", "copy"),
+                    wide("page.paste", "clipboard-paste"),
+                    wide("edit.snapshot", "camera"),
+                    row("page.cut", "scissors"),
+                ],
+            },
+            Group {
+                name: "View",
+                icon: "zoom_in",
+                items: &[
+                    wide("view.zoom.in", "zoom_in"),
+                    wide("view.zoom.out", "minus"),
+                    row("view.zoom.actual_size", "maximize"),
+                    row("view.zoom.fit_width", "columns-2"),
+                    row("view.fit_visible", "eye_off"),
+                    row("view.rotate.ccw", "rotate_ccw"),
+                    row("view.rotate.cw", "rotate_cw"),
+                    row("view.layout.single", "square"),
+                    row("view.layout.two_up", "columns-2"),
+                    row("view.continuous", "layers"),
+                ],
+            },
+            Group {
+                name: "Objects",
+                icon: "text-cursor-input",
+                items: &[
+                    wide("edit.edit_text", "text-cursor-input"),
+                    wide("edit.text", "type"),
+                    row("edit.image", "image"),
+                    row("edit.attach", "paperclip"),
+                ],
+            },
+            Group {
+                name: "Comment",
+                icon: "sticky-note",
+                items: &[
+                    wide("comment.freetext", "text-cursor-input"),
+                    wide("comment.note", "sticky-note"),
+                    row("comment.highlight", "highlighter"),
+                    row("comment.underline", "text_underline"),
+                    row("comment.arrow", "move-right"),
+                    row("comment.square", "rectangle"),
+                ],
+            },
+            Group {
+                name: "Stamp",
+                icon: "stamp",
+                items: &[wide("comment.stamp", "stamp")],
+            },
+            Group {
+                name: "Links",
+                icon: "paperclip",
+                items: &[
+                    wide("edit.link", "paperclip"),
+                    row("edit.links_from_urls", "file-symlink"),
+                    row("edit.remove_links", "trash-2"),
+                ],
+            },
+            Group {
+                name: "Protect",
+                icon: "shield-check",
+                items: &[wide("sign.digital", "signature")],
+            },
+        ],
+    },
+    Tab {
         name: "View",
         groups: &[
             Group {
