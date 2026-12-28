@@ -406,6 +406,8 @@ fn natural_width(group: &Group) -> f32 {
 /// edge and cut in half. The strip, the buttons and the caption now have room named here.
 const STRIP: f32 = 30.0;
 const RIBBON: f32 = 118.0;
+/// The caption line under each open group.
+const CAPTION: f32 = 16.0;
 
 pub(crate) fn show(app: &mut PdfCraftApp, ui: &mut egui::Ui) {
     let mut at = shown_tab(ui);
@@ -507,11 +509,14 @@ fn collapsed_group(app: &mut PdfCraftApp, ui: &mut egui::Ui, group: &'static Gro
     let label = format!("{} \u{25be}", group.name);
     let width = COLLAPSED
         + ui.painter().layout_no_wrap(label.clone(), egui::FontId::proportional(11.5), egui::Color32::BLACK).size().x;
+    // Centred in the button row, so a collapsed group sits level with the open groups' buttons instead of riding
+    // the top edge of the ribbon.
     let opener = ui
-        .vertical(|ui| {
-            ui.add_space(18.0);
-            Button::new(label).least_width(LeastWidth::Points((width - 6.0) as u16)).show(ui)
-        })
+        .allocate_ui_with_layout(
+            egui::vec2(width, RIBBON - STRIP - CAPTION),
+            egui::Layout::left_to_right(egui::Align::Center),
+            |ui| Button::new(label).least_width(LeastWidth::Points((width - 6.0) as u16)).show(ui),
+        )
         .inner;
     let entries: Vec<Entry<usize>> = group
         .items
