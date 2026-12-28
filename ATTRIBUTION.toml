@@ -1592,7 +1592,7 @@ licence = "MIT OR Apache-2.0"
 licence_file = "assets/app-icon/LICENSE.txt"
 kind = "icon"
 usage = "Embedded in MeroPDFEditor.exe by apps/pdfcraft/build.rs (Explorer, taskbar, Start menu, Alt-Tab)"
-sha256 = "9bf7333d121efbff70035028c2d73e956eeebe18e0fa369a66125a1f13fdc89a"
+sha256 = "fd2d2af50c85620d7034b7cc02ae1971611a007cbeba288f60a6b57d29ff269a"
 
 [[asset]]
 path = "assets/app-icon/pdfcraft-nightly-1024.png"
