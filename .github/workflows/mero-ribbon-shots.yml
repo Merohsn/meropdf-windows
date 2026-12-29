@@ -51,6 +51,12 @@ jobs:
           if ($clicks) { foreach ($c in $clicks.Split(';')) { if ($c) { $args += @("--click", $c) } } }
           cargo run --locked -p pdfcraft-ui-egui --example shot -- @args
 
+      # A real document, Snapshot armed, and a selection dragged by hand: the shot that shows the grips.
+      - name: Render the Snapshot selection
+        shell: pwsh
+        run: |
+          cargo run --locked -p pdfcraft-ui-egui --example shot -- shots/ribbon-snapshot.png crates/ui-egui/tests/data/form.pdf --size 1400x900 --scale 1 --snapshot --drag 560,380,900,620
+
       - uses: actions/upload-artifact@v4
         with:
           name: mero-ribbon-shots
