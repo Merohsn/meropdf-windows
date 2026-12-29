@@ -472,7 +472,7 @@ mod tests {
 }
 
 #[cfg(test)]
-mod tests {
+mod grip_tests {
     use super::*;
 
     /// The eight grips sit on the corners and edge midpoints of the area, and a press takes the one under it.
