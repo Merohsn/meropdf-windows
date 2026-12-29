@@ -171,7 +171,7 @@ jobs:
       - name: Render the Add Watermark dialog
         shell: pwsh
         run: |
-          $shotArgs = @("shots/watermark.png", "crates/ui-egui/tests/data/form.pdf", "--size", "1400x900", "--scale", "1", "--wm-offset", "-144,36", "--preview-probe", "--run", "edit.watermark", "--settle", "5000")
+          $shotArgs = @("shots/watermark.png", "crates/ui-egui/tests/data/form.pdf", "--size", "1400x900", "--scale", "1", "--wm-offset", "-72,18", "--run", "edit.watermark", "--settle", "5000")
           $p = Start-Process -FilePath "target\release\examples\shot.exe" -ArgumentList $shotArgs -PassThru -NoNewWindow
           if (-not $p.WaitForExit(240000)) { $p.Kill(); throw "the watermark shot hung for 4 minutes and was killed" }
           if ($p.ExitCode -ne 0) { throw "the watermark shot failed, exit $($p.ExitCode)" }
@@ -180,7 +180,7 @@ jobs:
       - name: Render the Add Watermark dialog in millimetres
         shell: pwsh
         run: |
-          $shotArgs = @("shots/watermark-mm.png", "crates/ui-egui/tests/data/form.pdf", "--size", "1400x900", "--scale", "1", "--units", "mm", "--wm-offset", "-144,36", "--run", "edit.watermark", "--settle", "5000")
+          $shotArgs = @("shots/watermark-mm.png", "crates/ui-egui/tests/data/form.pdf", "--size", "1400x900", "--scale", "1", "--units", "mm", "--wm-offset", "-72,18", "--run", "edit.watermark", "--settle", "5000")
           $p = Start-Process -FilePath "target\release\examples\shot.exe" -ArgumentList $shotArgs -PassThru -NoNewWindow
           if (-not $p.WaitForExit(240000)) { $p.Kill(); throw "the millimetre watermark shot hung for 4 minutes and was killed" }
           if ($p.ExitCode -ne 0) { throw "the millimetre watermark shot failed, exit $($p.ExitCode)" }
