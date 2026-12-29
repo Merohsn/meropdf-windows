@@ -617,8 +617,9 @@ fn opening_fields(d: &MarksDraft, kind: MarkKind, m: &MarginUnits) -> DialogFiel
                 f.set("wm.rotation", FieldValue::Number(d.wm.rotation));
                 f.set("wm.opacity", FieldValue::Number(d.wm.opacity * 100.0));
                 f.set("wm.behind", FieldValue::Text(if d.wm.behind { "behind" } else { "above" }.into()));
-                f.set("wm.offset.0", FieldValue::Number(d.wm.offset[0]));
-                f.set("wm.offset.1", FieldValue::Number(d.wm.offset[1]));
+                // The offsets read in the app's own unit, as the reference's dialog reads its lengths.
+                f.set("wm.offset.0", FieldValue::Number(d.wm.offset[0] * m.per));
+                f.set("wm.offset.1", FieldValue::Number(d.wm.offset[1] * m.per));
             } else {
                 f.set("file.scale", FieldValue::Number(d.bg.scale * 100.0));
                 f.set("marks.bg.colour", colour_value(d.bg.color));
@@ -696,7 +697,8 @@ fn read_fields(d: &mut MarksDraft, f: &DialogFields, kind: MarkKind, m: &MarginU
                 d.wm.behind = f.text("wm.behind").map_or(d.wm.behind, |b| b == "behind");
                 for k in 0..2 {
                     if let (Some(v), Some(slot)) = (f.number(&format!("wm.offset.{k}")), d.wm.offset.get_mut(k)) {
-                        *slot = v;
+                        // The field holds the app's unit; the draft keeps points.
+                        *slot = v / m.per;
                     }
                 }
             } else {
@@ -914,7 +916,9 @@ fn rows(kind: MarkKind, g: &Geometry, which: Option<&[(String, String)]>) -> Vec
             rows.push(Param::new("wm.behind", tl!("Location"), ParamKind::radio(place.map(|(i, l)| (i, l.into())).to_vec(), Some("behind".into()))));
             for (k, label) in [(0, tl!("Horizontal offset from centre")), (1, tl!("Vertical offset from centre"))] {
                 rows.push(
-                    Param::number(format!("wm.offset.{k}"), label, 0.0, 1.0, 1).unit(UnitKind::Points).bounds(Some(-MAX_OFFSET), Some(MAX_OFFSET)),
+                    Param::number(format!("wm.offset.{k}"), label, 0.0, m.kind.step(), m.decimals)
+                        .unit(m.kind)
+                        .bounds(Some(-MAX_OFFSET * m.per), Some(MAX_OFFSET * m.per)),
                 );
             }
         }
