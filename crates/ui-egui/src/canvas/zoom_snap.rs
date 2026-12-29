@@ -60,6 +60,23 @@ fn grip_centres(r: Rect) -> [Pos2; 8] {
     ]
 }
 
+/// `start` with the side `grip` names moved to `at`, kept inside `bounds`. The pointer only moves the
+/// sides the grip belongs to, so a corner changes two and an edge midpoint one.
+fn resized(grip: Grip, start: Rect, at: Pos2, bounds: Rect) -> Rect {
+    let mut r = start;
+    match grip {
+        Grip::Nw => (r.min.x, r.min.y) = (at.x, at.y),
+        Grip::N => r.min.y = at.y,
+        Grip::Ne => (r.max.x, r.min.y) = (at.x, at.y),
+        Grip::E => r.max.x = at.x,
+        Grip::Se => (r.max.x, r.max.y) = (at.x, at.y),
+        Grip::S => r.max.y = at.y,
+        Grip::Sw => (r.min.x, r.max.y) = (at.x, at.y),
+        Grip::W => r.min.x = at.x,
+    }
+    Rect::from_two_pos(r.min, r.max).intersect(bounds)
+}
+
 /// The grip of `screen` that `at` takes, if any.
 fn grip_at(screen: Rect, at: Pos2) -> Option<Grip> {
     const GRIPS: [Grip; 8] = [Grip::Nw, Grip::N, Grip::Ne, Grip::E, Grip::Se, Grip::S, Grip::Sw, Grip::W];
@@ -135,19 +152,8 @@ impl CanvasTool for SnapshotTool<'_> {
     fn drag(&mut self, pointer: &ToolPointer, _cx: &mut ToolContext<'_>) {
         if let Some((grip, page, start)) = self.grip {
             let Some((xf, _, _)) = self.area_screen() else { return };
-            let mut r = start;
-            match grip {
-                Grip::Nw => (r.min.x, r.min.y) = (pointer.pos.x, pointer.pos.y),
-                Grip::N => r.min.y = pointer.pos.y,
-                Grip::Ne => (r.max.x, r.min.y) = (pointer.pos.x, pointer.pos.y),
-                Grip::E => r.max.x = pointer.pos.x,
-                Grip::Se => (r.max.x, r.max.y) = (pointer.pos.x, pointer.pos.y),
-                Grip::S => r.max.y = pointer.pos.y,
-                Grip::Sw => (r.min.x, r.max.y) = (pointer.pos.x, pointer.pos.y),
-                Grip::W => r.min.x = pointer.pos.x,
-            }
             // The area stays on its page: a grip dragged past the paper stops at its edge.
-            let r = Rect::from_two_pos(r.min, r.max).intersect(xf.rect);
+            let r = resized(grip, start, pointer.pos, xf.rect);
             let (a, b) = (xf.screen_to_view(r.left_top()), xf.screen_to_view(r.right_bottom()));
             self.area = Some((page, [a.0.min(b.0), a.1.min(b.1), a.0.max(b.0), a.1.max(b.1)]));
             return;
@@ -462,5 +468,41 @@ mod tests {
         }
         assert_eq!(super::ink_bounds(w, h, &px), Some([0.2, 0.25, 0.8, 0.8]));
         assert_eq!(super::ink_bounds(w, h, &vec![255u8; w * h * 4]), None);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The eight grips sit on the corners and edge midpoints of the area, and a press takes the one under it.
+    #[test]
+    fn the_grips_sit_on_the_corners_and_the_edges() {
+        let area = Rect::from_min_max(pos2(100.0, 100.0), pos2(300.0, 200.0));
+        let centres = grip_centres(area);
+        assert_eq!(centres[0], pos2(100.0, 100.0), "north-west is the top left corner");
+        assert_eq!(centres[2], pos2(300.0, 100.0), "north-east is the top right corner");
+        assert_eq!(centres[4], pos2(300.0, 200.0), "south-east is the bottom right corner");
+        assert_eq!(centres[6], pos2(100.0, 200.0), "south-west is the bottom left corner");
+        assert_eq!(centres[1], pos2(200.0, 100.0), "north is the middle of the top edge");
+        assert_eq!(centres[7], pos2(100.0, 150.0), "west is the middle of the left edge");
+        assert_eq!(grip_at(area, pos2(101.0, 99.0)), Some(Grip::Nw), "a press at a corner takes it");
+        assert_eq!(grip_at(area, pos2(200.0, 101.0)), Some(Grip::N), "a press at an edge midpoint takes it");
+        assert_eq!(grip_at(area, pos2(200.0, 150.0)), None, "a press in the middle of the area takes no grip");
+    }
+
+    /// A corner moves both of its sides and an edge midpoint only one, and the area never leaves the page.
+    #[test]
+    fn a_dragged_grip_resizes_the_area_inside_the_page() {
+        let start = Rect::from_min_max(pos2(100.0, 100.0), pos2(300.0, 200.0));
+        let page = Rect::from_min_max(pos2(0.0, 0.0), pos2(595.0, 842.0));
+        let south_east = resized(Grip::Se, start, pos2(400.0, 260.0), page);
+        assert_eq!((south_east.min, south_east.max), (start.min, pos2(400.0, 260.0)), "a corner moves its own two sides");
+        let west = resized(Grip::W, start, pos2(40.0, 500.0), page);
+        assert_eq!((west.min, west.max), (pos2(40.0, 100.0), start.max), "an edge moves one side and ignores the other axis");
+        let past = resized(Grip::Nw, start, pos2(-50.0, -50.0), page);
+        assert_eq!(past.min, pos2(0.0, 0.0), "a grip dragged past the paper stops at its edge");
+        let crossed = resized(Grip::E, start, pos2(20.0, 150.0), page);
+        assert!(crossed.min.x <= crossed.max.x, "a grip dragged past its opposite side leaves a rectangle, not an inside-out one");
     }
 }
