@@ -39,7 +39,7 @@ pub(crate) const WATERMARK_DIALOG_KEY: &str = "marks.watermark";
 pub(crate) const WATERMARK_TEXT_KEY: &str = "wm.text";
 
 /// The preview page's longer side, in points.
-const PREVIEW_SIDE: f32 = 190.0;
+const PREVIEW_SIDE: f32 = 360.0;
 
 /// How many pages a job checks for a backdrop of their own, so a long document is checked in
 /// steps and never stalls the dialog.
@@ -1463,10 +1463,9 @@ impl PdfCraftApp {
                         Text::new(tl!("Replaces the existing one on those pages.")).show(ui);
                     }
                 });
-            if kind == MarkKind::HeaderFooter {
-                // Restore a readable page sample without enlarging other document dialogs.
-                dialog = dialog.document_preview_width(142.5);
-            }
+            // The preview is what the dialog is judged on: a page sample big enough to read the mark on, beside the
+            // notes, in every marks dialog.
+            dialog = dialog.document_preview_width(if kind == MarkKind::HeaderFooter { 142.5 } else { 330.0 });
             if let Some(reason) = &notes.reason {
                 dialog = dialog.ok_reason(reason.clone().into());
             }
