@@ -82,6 +82,8 @@ fn main() -> Result<(), String> {
     let mut wm_offset: Option<[f64; 2]> = None;
     // How long to keep stepping frames before the capture, for a picture that a background render fills in.
     let mut settle = 0u64;
+    // Outline the rectangle a dialog's preview overlay paints into, to see whether the overlay runs.
+    let mut mark_probe = false;
     while let Some(a) = args.next() {
         match a.strip_prefix("--") {
             Some("size") => {
@@ -96,6 +98,7 @@ fn main() -> Result<(), String> {
             Some("run") => run = args.next(),
             Some("units") => units = Some(args.next().unwrap_or_default()),
             Some("settle") => settle = args.next().and_then(|v| v.parse().ok()).ok_or("bad --settle ms")?,
+            Some("preview-probe") => mark_probe = true,
             Some("wm-offset") => {
                 let v = args.next().unwrap_or_default();
                 let n: Vec<f64> = v.split(',').filter_map(|p| p.trim().parse().ok()).collect();
@@ -149,6 +152,7 @@ fn main() -> Result<(), String> {
         if let Some(rect) = area {
             app.shot_keep_snapshot_area(0, rect);
         }
+        pdfcraft_ui_egui::dialogs::marks_ui::shot_mark_probe(mark_probe);
         if let Some(unit) = &units {
             app.shot_set_units(unit);
         }
