@@ -125,6 +125,12 @@ jobs:
         with:
           key: mero-windows-${{ inputs.arch }}
 
+      # Type-check before the release build: a broken push fails in a couple of minutes on a warm cache instead of
+      # after ten minutes of release compilation.
+      - name: Check the shot harness
+        shell: pwsh
+        run: cargo check --locked -p pdfcraft-ui-egui --example shot
+
       # A shot that hangs must fail the job with its output, not sit in a step for an hour.
       - name: Build the shot harness
         shell: pwsh
