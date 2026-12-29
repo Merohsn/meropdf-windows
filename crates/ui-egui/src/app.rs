@@ -628,6 +628,9 @@ impl PdfCraftApp {
                 ("radius.button", 6.0),
                 ("radius.window", 10.0),
                 ("typography.label.size", 13.0),
+                ("size.icon.sm", 18.0),
+                ("size.icon.md", 22.0),
+                ("size.icon.lg", 30.0),
                 ("typography.caption.size", 11.0),
                 ("space.gap.item", 8.0),
             ] {
