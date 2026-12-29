@@ -35,6 +35,16 @@ use crate::PdfCraftApp;
 /// How far a watermark may be moved from the page centre, in points.
 const MAX_OFFSET: f64 = 20_000.0;
 
+/// Harness only: outline the picture the preview's overlay is handed, so a shot shows whether the overlay runs at
+/// all. Set by [`shot_mark_probe`]; the app itself never turns it on.
+static MARK_PROBE: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// Turn the preview overlay's outline on or off. A harness hook; the app itself never calls it.
+#[doc(hidden)]
+pub fn shot_mark_probe(on: bool) {
+    MARK_PROBE.store(on, std::sync::atomic::Ordering::Relaxed);
+}
+
 pub(crate) const WATERMARK_DIALOG_KEY: &str = "marks.watermark";
 pub(crate) const WATERMARK_TEXT_KEY: &str = "wm.text";
 
@@ -1308,9 +1318,14 @@ fn overlay(kind: MarkKind, d: &MarksDraft, size: (f64, f64), over: Option<egui::
     let (wm, fit, use_file) = (d.wm.clone(), d.fit, d.use_file);
     let file_name = d.file.as_ref().map(|f| f.0.clone());
     let (page_w, page_h) = (size.0.max(1.0), size.1.max(1.0));
+    let probe = MARK_PROBE.load(std::sync::atomic::Ordering::Relaxed);
     Arc::new(move |cx: &ContentPainterCx<'_>, _: CanvasTransform, r: Rect| {
         let p = &cx.painter;
         let s = (f64::from(r.width()) / page_w) as f32;
+        if probe {
+            // The harness's question: is this closure running, and on which rectangle?
+            p.rect_stroke(r.shrink(1.0), CornerRadius::ZERO, egui::Stroke::new(2.0, Color32::from_rgb(255, 0, 255)), egui::StrokeKind::Inside);
+        }
         match kind {
             MarkKind::HeaderFooter => {
                 if hf.shrink {
