@@ -350,9 +350,9 @@ use crate::PdfCraftApp;
 /// The width one button keeps, so a group's length is known before it is drawn.
 const BUTTON: f32 = 48.0;
 /// How wide a column of three small rows is: the icon and its label, as the reference draws them.
-const SMALL_COLUMN: f32 = 112.0;
+const SMALL_COLUMN: f32 = 104.0;
 /// How wide a folded group's button is, before its name is measured.
-const FOLDED: f32 = 84.0;
+const FOLDED: f32 = 80.0;
 /// What a group adds around its buttons.
 const GROUP_PAD: f32 = 12.0;
 /// How wide a collapsed group's button is, before its name is measured.
@@ -617,6 +617,13 @@ fn plain_label(id: &str) -> Option<&'static str> {
         "edit.copy" => Some("Copy"),
         "edit.paste" => Some("Paste"),
         "edit.cut" => Some("Cut"),
+        // The reference names these short, and a small row is as wide as its words: the engine's own names
+        // ("Rotate view counterclockwise") would make one row as wide as a whole group.
+        "view.rotate.cw" => Some("Rotate right"),
+        "view.rotate.ccw" => Some("Rotate left"),
+        "view.side_panel" => Some("Side panel"),
+        "view.tools_pane" => Some("Tools panel"),
+        "view.theme" => Some("Theme"),
         _ => None,
     }
 }
