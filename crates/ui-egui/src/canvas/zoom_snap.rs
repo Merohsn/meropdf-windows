@@ -243,6 +243,16 @@ pub(crate) fn area_bar(
 }
 
 impl PdfCraftApp {
+    /// Keep `rect` (page view points) as the Snapshot area of `page` on the shown document, as a drag would, so a
+    /// screenshot can show the kept selection and its grips without a pointer. A harness hook; the app itself
+    /// never calls it.
+    #[doc(hidden)]
+    pub fn shot_keep_snapshot_area(&mut self, page: usize, rect: [f32; 4]) {
+        if let Some(view) = self.active.and_then(|i| self.views.get_mut(i)) {
+            view.session.area_pick = Some((page, rect));
+        }
+    }
+
     /// Finish a Snapshot drag: copy the area `view_rect` of `page`.
     pub(crate) fn finish_marquee(&mut self, ctx: &egui::Context, index: usize, done: (usize, [f32; 4])) {
         let (page, view_rect) = done;
