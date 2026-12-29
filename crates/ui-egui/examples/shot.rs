@@ -68,6 +68,10 @@ fn main() -> Result<(), String> {
     let mut ocr_verify = false;
     // Points to click, in the shot's own coordinates, before it is taken: a popup a person would have opened.
     let mut clicks: Vec<(f32, f32)> = Vec::new();
+    // Drags to make, as x0,y0,x1,y1: a selection drawn by hand before the shot.
+    let mut drags: Vec<(f32, f32, f32, f32)> = Vec::new();
+    // Arm the Snapshot tool on the open document, so a drag draws a selection rather than panning.
+    let mut snapshot = false;
     while let Some(a) = args.next() {
         match a.strip_prefix("--") {
             Some("size") => {
@@ -78,6 +82,13 @@ fn main() -> Result<(), String> {
             Some("scale") => scale = args.next().and_then(|v| v.parse().ok()).ok_or("bad --scale")?,
             Some("width") => width = Some(args.next().and_then(|v| v.parse().ok()).ok_or("bad --width")?),
             Some("ocr-verify") => ocr_verify = args.next().is_some_and(|v| v == "on"),
+            Some("snapshot") => snapshot = true,
+            Some("drag") => {
+                let v = args.next().unwrap_or_default();
+                let n: Vec<f32> = v.split(',').filter_map(|p| p.trim().parse().ok()).collect();
+                let [x0, y0, x1, y1] = n[..] else { return Err("--drag x0,y0,x1,y1".into()) };
+                drags.push((x0, y0, x1, y1));
+            }
             Some("click") => {
                 let v = args.next().unwrap_or_default();
                 let (x, y) = v.split_once(',').ok_or("--click X,Y")?;
@@ -107,6 +118,9 @@ fn main() -> Result<(), String> {
                 eprintln!("shot: --{k} {v}: {e}");
             }
         }
+        if snapshot && !app.execute(&cc.egui_ctx, "edit.snapshot") {
+            eprintln!("shot: --snapshot: the Snapshot tool did not arm");
+        }
         app
     });
     // Let fonts install, layout settle and background renders arrive.
@@ -129,6 +143,20 @@ fn main() -> Result<(), String> {
         harness.drag_at(at);
         harness.run_steps(1);
         harness.drop_at(at);
+        harness.run_steps(6);
+    }
+    for (x0, y0, x1, y1) in &drags {
+        let (from, to) = (egui::pos2(*x0, *y0), egui::pos2(*x1, *y1));
+        harness.hover_at(from);
+        harness.run_steps(1);
+        harness.drag_at(from);
+        harness.run_steps(1);
+        // A press that does not move is a click, so the pointer walks to the far corner while held.
+        harness.hover_at(from.lerp(to, 0.5));
+        harness.run_steps(1);
+        harness.hover_at(to);
+        harness.run_steps(1);
+        harness.drop_at(to);
         harness.run_steps(6);
     }
     let mut image = harness.render()?;
