@@ -668,7 +668,10 @@ fn opening_fields(d: &MarksDraft, kind: MarkKind, m: &MarginUnits) -> DialogFiel
             f.set("file.page", FieldValue::Int(d.file_page as i64));
             if kind == MarkKind::Watermark {
                 f.set("file.scale", FieldValue::Number(d.wm.scale * 100.0));
-                f.set(WATERMARK_TEXT_KEY, FieldValue::Text(d.wm.text.clone()));
+                // The word the reference's dialog opens with is a real default, not a placeholder: what the preview
+                // draws is what OK applies.
+                let word = if d.wm.text.trim().is_empty() { tl!("CONFIDENTIAL").to_string() } else { d.wm.text.clone() };
+                f.set(WATERMARK_TEXT_KEY, FieldValue::Text(word));
                 f.set("wm.fit", FieldValue::Bool(d.fit));
                 f.set("wm.size", FieldValue::Number(if d.wm.font_size == 0.0 { 72.0 } else { d.wm.font_size }));
                 f.set("marks.wm.colour", colour_value(d.wm.color));
@@ -964,7 +967,6 @@ fn rows(kind: MarkKind, g: &Geometry, which: Option<&[(String, String)]>) -> Vec
                     field.inner.map_or(field.output, |shown| shown.response)
                 })
                 .full_width()
-                .opens_with(FieldValue::Text(String::new()))
                 .enabled_when("source", "text"),
             );
             // The reference groups the rest under two headings: what the mark looks like, then where it sits.
