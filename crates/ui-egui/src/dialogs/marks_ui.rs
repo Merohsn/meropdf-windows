@@ -900,12 +900,15 @@ fn rows(kind: MarkKind, g: &Geometry, which: Option<&[(String, String)]>) -> Vec
                 .opens_with(FieldValue::Text(String::new()))
                 .enabled_when("source", "text"),
             );
+            // The reference groups the rest under two headings: what the mark looks like, then where it sits.
+            rows.push(Param::section(tl!("Appearance")));
             rows.push(Param::new("wm.fit", tl!("Fit to page"), ParamKind::bool(true)).enabled_when("source", "text"));
             rows.push(Param::number("wm.size", tl!("Size"), 72.0, 1.0, 0).bounds(Some(6.0), Some(300.0)).enabled_when("wm.fit", false));
             rows.push(Param::new("marks.wm.colour", tl!("Colour"), ParamKind::color(None)));
             rows.push(Param::new("wm.rotation", tl!("Rotation"), ParamKind::angle(0.0)));
             rows.push(rotation_presets());
             rows.push(percent("wm.opacity", tl!("Opacity"), 100.0));
+            rows.push(Param::section(tl!("Placement")));
             let place =
                 [("behind".to_string(), tl!("Appear behind page").to_string()), ("above".to_string(), tl!("Appear on top of page").to_string())];
             rows.push(Param::new("wm.behind", tl!("Location"), ParamKind::radio(place.map(|(i, l)| (i, l.into())).to_vec(), Some("behind".into()))));
