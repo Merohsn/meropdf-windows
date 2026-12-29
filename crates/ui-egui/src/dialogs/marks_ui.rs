@@ -1374,6 +1374,17 @@ fn overlay(kind: MarkKind, d: &MarksDraft, size: (f64, f64), over: Option<egui::
             }
             MarkKind::Watermark => {
                 let text = wm.text.trim();
+                if probe {
+                    // A dot at the mark's centre and the mark's own words, so a shot says which part is missing.
+                    p.rect_filled(Rect::from_center_size(r.center(), vec2(8.0, 8.0)), CornerRadius::ZERO, Color32::from_rgb(255, 0, 0));
+                    p.text(
+                        r.left_top() + vec2(4.0, 4.0),
+                        egui::Align2::LEFT_TOP,
+                        format!("[{text}] s={s:.3} r={:.0}x{:.0}", r.width(), r.height()),
+                        egui::FontId::proportional(12.0),
+                        Color32::from_rgb(0, 128, 0),
+                    );
+                }
                 if text.is_empty() {
                     return;
                 }
