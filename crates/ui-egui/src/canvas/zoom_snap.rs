@@ -186,7 +186,7 @@ impl CanvasTool for SnapshotTool<'_> {
             return;
         }
         let Some((_, _, screen)) = self.area_screen() else { return };
-        let color = draw.role(|tokens| tokens.color.accent.solid);
+        let color = draw.role(|tokens| tokens.accent.solid);
         for centre in grip_centres(screen) {
             let square = Rect::from_center_size(centre, Vec2::splat(GRIP));
             draw.fill(&PaintShape::Rect(square, UiTokens::corner(1.0)), color);
