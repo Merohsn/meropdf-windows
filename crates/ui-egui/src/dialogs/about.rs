@@ -18,7 +18,7 @@ const COPY_LINK: &str = "pdfcraft:copy-version-info";
 fn info(version: Option<&str>) -> AboutInfo {
     let info = AboutInfo::new(
         "MeroPDF Editor",
-        tl!("An open-source PDF editor in Rust, based on MeroPDF Editor. MIT OR Apache-2.0."),
+        tl!("MeroPDF Editor. A PDF editor that runs on your computer. MIT OR Apache-2.0."),
         pdfcraft_engine::build_info::version_reported(version),
     )
     .built_with("Rendering: hayro (bootstrap) · UI: egui · Icons: Lucide (ISC) · Fonts: Inter, JetBrains Mono, Dancing Script (OFL)");
