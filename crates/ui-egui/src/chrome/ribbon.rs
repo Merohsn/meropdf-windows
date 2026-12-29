@@ -348,13 +348,13 @@ use craft::ui::runtime::env::Label;
 use crate::PdfCraftApp;
 
 /// The width one button keeps, so a group's length is known before it is drawn.
-const BUTTON: f32 = 76.0;
+const BUTTON: f32 = 56.0;
 /// How wide a column of three small rows is: the icon and its label, as the reference draws them.
-const SMALL_COLUMN: f32 = 150.0;
+const SMALL_COLUMN: f32 = 124.0;
 /// How wide a folded group's button is, before its name is measured.
-const FOLDED: f32 = 96.0;
+const FOLDED: f32 = 88.0;
 /// What a group adds around its buttons.
-const GROUP_PAD: f32 = 18.0;
+const GROUP_PAD: f32 = 12.0;
 /// How wide a collapsed group's button is, before its name is measured.
 const COLLAPSED: f32 = 26.0;
 
