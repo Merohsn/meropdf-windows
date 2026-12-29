@@ -16,8 +16,8 @@ use craft::ui::dialog::{DialogResult, StackDialog, dialog_id};
 use craft::ui::display::Text;
 use craft::ui::layout_components::Row;
 use craft::ui::patterns::form_dialogs::{
-    DialogFields, FieldValue, HostedParamDialog, PagerStep, PagerUnit, PanePager, Param, ParamDialog, ParamKind, ParamResult, PreviewState,
-    SharedOverlay,
+    DialogFields, FieldValue, HostedParamDialog, PagerStep, PagerUnit, PanePager, Param, ParamDialog, ParamKind, ParamLayout, ParamResult,
+    PreviewState, SharedOverlay,
 };
 use craft::ui::primitives::ContentPainterCx;
 use craft::ui::primitives::textures::{TextureState, ThumbRequest, ThumbSource, ThumbnailOptions, Thumbnails};
@@ -1366,6 +1366,8 @@ impl PdfCraftApp {
             let mut dialog = ParamDialog::new(dialog_key(kind), heading.clone(), rows(kind, &geometry, which.as_deref()))
                 .values(craft::ui::contract::Bind::bound(fields))
                 .previews(true)
+                // The reference's dialog: the preview under the rows and OK and Cancel across the foot, not beside them.
+                .layout(ParamLayout::Document)
                 .ok_enabled(notes.ready)
                 .extra_buttons(if kind == MarkKind::HeaderFooter {
                     vec![
