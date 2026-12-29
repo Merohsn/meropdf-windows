@@ -5,10 +5,14 @@
 //! the ribbon can never offer something the menus do not. A group the window no longer has room for
 //! collapses to one button that opens the group's commands in a flyout, from the right.
 
-/// One button: the command it runs and the icon it shows.
+/// One button: the command it runs, the icon it shows, and how it stands in its group.
 pub(crate) struct Item {
     pub id: &'static str,
     pub icon: &'static str,
+    /// A small row in a column of three, rather than a large button.
+    pub small: bool,
+    /// Further commands the button opens under it (Add, Update, Remove): empty for a plain button.
+    pub menu: &'static [&'static str],
 }
 
 /// One named group of buttons.
@@ -23,7 +27,7 @@ pub(crate) struct Tab {
     pub groups: &'static [Group],
 }
 
-/// The tabs, left to right, exactly as the approved mock draws them.
+/// The tabs, left to right, as the references draw them: the ones he sent, and no others.
 pub(crate) static TABS: &[Tab] = &[
     Tab {
         name: "Home",
@@ -31,42 +35,72 @@ pub(crate) static TABS: &[Tab] = &[
             Group {
                 name: "Tools",
                 items: &[
-                    Item { id: "view.select_tool", icon: "mouse_pointer_2" },
-                    Item { id: "view.hand_tool", icon: "hand" },
-                    Item { id: "edit.snapshot", icon: "camera" },
+                    Item { id: "view.hand_tool", icon: "hand", small: false, menu: &[] },
+                    Item { id: "view.select_tool", icon: "mouse_pointer_2", small: false, menu: &[] },
+                    Item { id: "view.palette", icon: "list", small: true, menu: &[] },
+                    Item { id: "edit.find", icon: "search", small: true, menu: &[] },
+                    Item { id: "edit.advanced_search", icon: "file-search", small: true, menu: &[] },
                 ],
             },
             Group {
                 name: "Clipboard",
                 items: &[
-                    Item { id: "edit.copy", icon: "copy" },
-                    Item { id: "page.paste", icon: "clipboard-paste" },
+                    Item { id: "edit.copy", icon: "copy", small: false, menu: &[] },
+                    Item { id: "page.paste", icon: "clipboard-paste", small: false, menu: &[] },
+                    Item { id: "edit.snapshot", icon: "camera", small: false, menu: &[] },
+                    Item { id: "page.cut", icon: "scissors", small: true, menu: &[] },
                 ],
             },
             Group {
-                name: "File",
+                name: "View",
                 items: &[
-                    Item { id: "file.open", icon: "folder_open" },
-                    Item { id: "file.save", icon: "save" },
-                    Item { id: "file.save_as", icon: "save" },
-                    Item { id: "print.dialog", icon: "printer" },
+                    Item { id: "view.zoom.in", icon: "zoom_in", small: false, menu: &[] },
+                    Item { id: "view.zoom.out", icon: "minus", small: false, menu: &[] },
+                    Item { id: "view.zoom.actual_size", icon: "maximize", small: true, menu: &[] },
+                    Item { id: "view.zoom.fit_width", icon: "columns-2", small: true, menu: &[] },
+                    Item { id: "view.fit_visible", icon: "eye_off", small: true, menu: &[] },
+                    Item { id: "view.rotate.ccw", icon: "rotate_ccw", small: true, menu: &[] },
+                    Item { id: "view.rotate.cw", icon: "rotate_cw", small: true, menu: &[] },
+                    Item { id: "view.layout.single", icon: "square", small: true, menu: &[] },
+                    Item { id: "view.layout.two_up", icon: "columns-2", small: true, menu: &[] },
+                    Item { id: "view.continuous", icon: "layers", small: true, menu: &[] },
                 ],
             },
             Group {
-                name: "Edit",
+                name: "Objects",
                 items: &[
-                    Item { id: "edit.undo", icon: "undo" },
-                    Item { id: "edit.redo", icon: "redo" },
-                    Item { id: "edit.find", icon: "search" },
-                    Item { id: "edit.replace", icon: "replace" },
+                    Item { id: "edit.edit_text", icon: "text-cursor-input", small: false, menu: &[] },
+                    Item { id: "edit.text", icon: "type", small: false, menu: &[] },
+                    Item { id: "edit.image", icon: "image", small: true, menu: &[] },
+                    Item { id: "edit.attach", icon: "paperclip", small: true, menu: &[] },
                 ],
             },
             Group {
-                name: "Document",
+                name: "Comment",
                 items: &[
-                    Item { id: "file.properties", icon: "info" },
-                    Item { id: "file.word_count", icon: "hash" },
+                    Item { id: "comment.freetext", icon: "text-cursor-input", small: false, menu: &[] },
+                    Item { id: "comment.note", icon: "sticky-note", small: false, menu: &[] },
+                    Item { id: "comment.highlight", icon: "highlighter", small: true, menu: &[] },
+                    Item { id: "comment.underline", icon: "text_underline", small: true, menu: &[] },
+                    Item { id: "comment.arrow", icon: "move-right", small: true, menu: &[] },
+                    Item { id: "comment.square", icon: "rectangle", small: true, menu: &[] },
                 ],
+            },
+            Group {
+                name: "Stamp",
+                items: &[Item { id: "comment.stamp", icon: "stamp", small: false, menu: &[] }],
+            },
+            Group {
+                name: "Links",
+                items: &[
+                    Item { id: "edit.link", icon: "paperclip", small: false, menu: &[] },
+                    Item { id: "edit.links_from_urls", icon: "file-symlink", small: true, menu: &[] },
+                    Item { id: "edit.remove_links", icon: "trash-2", small: true, menu: &[] },
+                ],
+            },
+            Group {
+                name: "Protect",
+                items: &[Item { id: "sign.digital", icon: "signature", small: false, menu: &[] }],
             },
         ],
     },
@@ -74,41 +108,75 @@ pub(crate) static TABS: &[Tab] = &[
         name: "View",
         groups: &[
             Group {
-                name: "Page display",
+                name: "Tools",
                 items: &[
-                    Item { id: "view.layout.single", icon: "file-text" },
-                    Item { id: "view.layout.two_up", icon: "columns-2" },
-                    Item { id: "view.continuous", icon: "swap_vertical" },
-                    Item { id: "view.page_gaps", icon: "swap_vertical" },
+                    Item { id: "view.hand_tool", icon: "hand", small: false, menu: &[] },
+                    Item { id: "view.select_tool", icon: "mouse_pointer_2", small: false, menu: &[] },
+                    Item { id: "view.palette", icon: "list", small: true, menu: &[] },
                 ],
+            },
+            Group {
+                name: "Go To",
+                items: &[
+                    Item { id: "view.previous_view", icon: "move-horizontal", small: false, menu: &[] },
+                    Item { id: "view.next_view", icon: "move-right", small: false, menu: &[] },
+                    Item { id: "view.focus_page_input", icon: "file-search", small: false, menu: &[] },
+                    Item { id: "view.first_page", icon: "move-horizontal", small: true, menu: &[] },
+                    Item { id: "view.previous_page", icon: "move-horizontal", small: true, menu: &[] },
+                    Item { id: "view.next_page", icon: "move-right", small: true, menu: &[] },
+                ],
+            },
+            Group {
+                name: "Actual Size",
+                items: &[Item { id: "view.zoom.actual_size", icon: "maximize", small: false, menu: &[] }],
             },
             Group {
                 name: "Zoom",
                 items: &[
-                    Item { id: "view.zoom.fit_width", icon: "move-horizontal" },
-                    Item { id: "view.zoom.actual_size", icon: "scan" },
-                    Item { id: "view.marquee_zoom", icon: "zoom_in" },
+                    Item { id: "view.zoom.in", icon: "zoom_in", small: false, menu: &[] },
+                    Item { id: "view.zoom.out", icon: "minus", small: false, menu: &[] },
+                    Item { id: "view.zoom.fit_width", icon: "columns-2", small: true, menu: &[] },
+                    Item { id: "view.zoom.page_level", icon: "maximize", small: true, menu: &[] },
+                    Item { id: "view.marquee_zoom", icon: "search", small: true, menu: &[] },
                 ],
             },
             Group {
-                name: "Rotate view",
+                name: "Rotate View",
                 items: &[
-                    Item { id: "view.rotate.cw", icon: "rotate_cw" },
-                    Item { id: "view.rotate.ccw", icon: "rotate_ccw" },
+                    Item { id: "view.rotate.cw", icon: "rotate_cw", small: false, menu: &[] },
+                    Item { id: "view.rotate.ccw", icon: "rotate_ccw", small: false, menu: &[] },
                 ],
+            },
+            Group {
+                name: "Page Display",
+                items: &[
+                    Item { id: "view.rulers", icon: "ruler", small: true, menu: &[] },
+                    Item { id: "view.layout.single", icon: "square", small: true, menu: &[] },
+                    Item { id: "view.layout.two_up", icon: "columns-2", small: true, menu: &[] },
+                    Item { id: "view.continuous", icon: "layers", small: true, menu: &[] },
+                    Item { id: "view.page_gaps", icon: "swap_vertical", small: true, menu: &[] },
+                    Item { id: "view.layout.cover", icon: "book-open", small: true, menu: &[] },
+                ],
+            },
+            Group {
+                name: "Split",
+                items: &[Item { id: "view.split", icon: "layout_grid", small: false, menu: &[] }],
             },
             Group {
                 name: "Window",
                 items: &[
-                    Item { id: "view.split", icon: "columns-2" },
-                    Item { id: "view.rulers", icon: "ruler" },
+                    Item { id: "view.previous_tab", icon: "move-horizontal", small: true, menu: &[] },
+                    Item { id: "view.next_tab", icon: "move-right", small: true, menu: &[] },
+                    Item { id: "view.side_panel", icon: "columns-2", small: true, menu: &[] },
+                    Item { id: "view.tools_pane", icon: "list", small: true, menu: &[] },
+                    Item { id: "view.theme", icon: "settings", small: true, menu: &[] },
                 ],
             },
             Group {
-                name: "Screen",
+                name: "Reading",
                 items: &[
-                    Item { id: "view.full_screen", icon: "maximize" },
-                    Item { id: "view.read_mode", icon: "book-open" },
+                    Item { id: "view.read_mode", icon: "book-open", small: false, menu: &[] },
+                    Item { id: "view.full_screen", icon: "maximize", small: true, menu: &[] },
                 ],
             },
         ],
@@ -117,105 +185,53 @@ pub(crate) static TABS: &[Tab] = &[
         name: "Comment",
         groups: &[
             Group {
-                name: "Notes",
+                name: "Tools",
                 items: &[
-                    Item { id: "comment.note", icon: "sticky-note" },
-                    Item { id: "comment.freetext", icon: "type" },
-                    Item { id: "comment.callout", icon: "message-square-quote" },
+                    Item { id: "view.hand_tool", icon: "hand", small: false, menu: &[] },
+                    Item { id: "view.select_tool", icon: "mouse_pointer_2", small: false, menu: &[] },
+                    Item { id: "view.palette", icon: "list", small: true, menu: &[] },
                 ],
             },
             Group {
-                name: "Text markup",
+                name: "Text Markup",
                 items: &[
-                    Item { id: "comment.highlight", icon: "highlighter" },
-                    Item { id: "comment.underline", icon: "text_underline" },
-                    Item { id: "comment.strikeout", icon: "text_strikethrough" },
-                    Item { id: "comment.squiggly", icon: "spline" },
+                    Item { id: "comment.freetext", icon: "text-cursor-input", small: false, menu: &[] },
+                    Item { id: "comment.callout", icon: "message-square-quote", small: false, menu: &[] },
+                    Item { id: "comment.note", icon: "sticky-note", small: false, menu: &[] },
+                    Item { id: "comment.attach", icon: "paperclip", small: false, menu: &[] },
+                    Item { id: "comment.highlight", icon: "highlighter", small: true, menu: &[] },
+                    Item { id: "comment.underline", icon: "text_underline", small: true, menu: &[] },
+                    Item { id: "comment.strikeout", icon: "text_strikethrough", small: true, menu: &[] },
+                    Item { id: "comment.freehand_highlight", icon: "pencil", small: true, menu: &[] },
+                    Item { id: "comment.caret", icon: "text-select", small: true, menu: &[] },
+                    Item { id: "comment.replace", icon: "replace", small: true, menu: &[] },
                 ],
             },
             Group {
                 name: "Drawing",
                 items: &[
-                    Item { id: "comment.ink", icon: "pencil" },
-                    Item { id: "comment.line", icon: "minus" },
-                    Item { id: "comment.square", icon: "square" },
-                    Item { id: "comment.circle", icon: "circle" },
-                    Item { id: "comment.arrow", icon: "move-right" },
+                    Item { id: "comment.arrow", icon: "move-right", small: false, menu: &[] },
+                    Item { id: "comment.line", icon: "spline", small: false, menu: &[] },
+                    Item { id: "comment.ink", icon: "pencil", small: false, menu: &[] },
+                    Item { id: "comment.eraser", icon: "trash-2", small: false, menu: &[] },
+                    Item { id: "comment.square", icon: "rectangle", small: true, menu: &[] },
+                    Item { id: "comment.circle", icon: "circle", small: true, menu: &[] },
+                    Item { id: "comment.polygon", icon: "square", small: true, menu: &[] },
                 ],
             },
             Group {
-                name: "Stamps",
-                items: &[
-                    Item { id: "comment.stamp", icon: "stamp" },
-                    Item { id: "comment.attach", icon: "paperclip" },
-                ],
-            },
-        ],
-    },
-    Tab {
-        name: "Protect",
-        groups: &[
-            Group {
-                name: "Security",
-                items: &[
-                    Item { id: "protect.password", icon: "lock" },
-                    Item { id: "protect.remove", icon: "lock_open" },
-                    Item { id: "protect.properties", icon: "shield-check" },
-                ],
+                name: "Stamp",
+                items: &[Item { id: "comment.stamp", icon: "stamp", small: false, menu: &[] }],
             },
             Group {
-                name: "Redaction",
+                name: "Manage Comments",
                 items: &[
-                    Item { id: "redact.mark", icon: "rectangle" },
-                    Item { id: "redact.search", icon: "file-search" },
-                    Item { id: "redact.apply", icon: "check" },
-                    Item { id: "redact.properties", icon: "settings-2" },
-                ],
-            },
-            Group {
-                name: "Signatures",
-                items: &[
-                    Item { id: "sign.digital", icon: "signature" },
-                    Item { id: "sign.validate", icon: "badge-check" },
-                    Item { id: "sign.panel", icon: "signature" },
-                ],
-            },
-            Group {
-                name: "Standards",
-                items: &[
-                    Item { id: "standards.pdfa", icon: "file-check" },
-                    Item { id: "protect.remove_hidden", icon: "eye_off" },
-                ],
-            },
-        ],
-    },
-    Tab {
-        name: "Form",
-        groups: &[
-            Group {
-                name: "Fields",
-                items: &[
-                    Item { id: "form.fields", icon: "list" },
-                    Item { id: "form.detect", icon: "scan" },
-                    Item { id: "form.flatten", icon: "layers" },
-                    Item { id: "form.prepare", icon: "text-cursor-input" },
-                ],
-            },
-            Group {
-                name: "Data",
-                items: &[
-                    Item { id: "form.import_data", icon: "file-input" },
-                    Item { id: "form.export_data", icon: "file-output" },
-                    Item { id: "form.merge_data", icon: "file-spreadsheet" },
-                ],
-            },
-            Group {
-                name: "Fill & Sign",
-                items: &[
-                    Item { id: "sign.fill.text", icon: "type" },
-                    Item { id: "sign.fill.check", icon: "check" },
-                    Item { id: "sign.fill.cross", icon: "close" },
-                    Item { id: "sign.fill.signature", icon: "signature" },
+                    Item { id: "comment.summarize", icon: "message-square-quote", small: false, menu: &[] },
+                    Item { id: "comment.list", icon: "list", small: false, menu: &[] },
+                    Item { id: "comment.import", icon: "file-input", small: true, menu: &[] },
+                    Item { id: "comment.flatten", icon: "layers", small: true, menu: &[] },
+                    Item { id: "comment.export", icon: "file-output", small: true, menu: &[] },
+                    Item { id: "comment.hide_all", icon: "eye_off", small: true, menu: &[] },
                 ],
             },
         ],
@@ -224,38 +240,45 @@ pub(crate) static TABS: &[Tab] = &[
         name: "Organize",
         groups: &[
             Group {
+                name: "Tools",
+                items: &[
+                    Item { id: "view.hand_tool", icon: "hand", small: false, menu: &[] },
+                    Item { id: "view.select_tool", icon: "mouse_pointer_2", small: false, menu: &[] },
+                    Item { id: "view.palette", icon: "list", small: true, menu: &[] },
+                ],
+            },
+            Group {
                 name: "Pages",
                 items: &[
-                    Item { id: "page.copy", icon: "copy" },
-                    Item { id: "page.cut", icon: "scissors" },
-                    Item { id: "page.paste", icon: "clipboard-paste" },
-                    Item { id: "page.rotate", icon: "rotate_cw" },
-                    Item { id: "page.rotate_ccw", icon: "rotate_ccw" },
-                    Item { id: "page.delete", icon: "trash-2" },
+                    Item { id: "page.insert_blank", icon: "file-plus-2", small: false, menu: &[] },
+                    Item { id: "page.delete", icon: "trash-2", small: false, menu: &[] },
+                    Item { id: "page.extract", icon: "file-output", small: false, menu: &[] },
+                    Item { id: "page.organize", icon: "layout_grid", small: false, menu: &[] },
+                    Item { id: "page.combine", icon: "files", small: true, menu: &[] },
+                    Item { id: "page.split", icon: "scissors", small: true, menu: &[] },
+                    Item { id: "page.duplicate", icon: "copy", small: true, menu: &[] },
+                    Item { id: "page.replace", icon: "replace", small: true, menu: &[] },
+                    Item { id: "page.reverse", icon: "swap_vertical", small: true, menu: &[] },
+                    Item { id: "page.insert", icon: "file-input", small: true, menu: &[] },
                 ],
             },
             Group {
-                name: "Insert",
+                name: "Transform Pages",
                 items: &[
-                    Item { id: "page.insert", icon: "file-input" },
-                    Item { id: "page.insert_blank", icon: "new_file" },
-                    Item { id: "page.extract", icon: "file-output" },
-                    Item { id: "page.split", icon: "scissors" },
+                    Item { id: "page.rotate_dialog", icon: "rotate_cw", small: false, menu: &[] },
+                    Item { id: "page.crop", icon: "square", small: false, menu: &[] },
+                    Item { id: "page.scale", icon: "maximize", small: false, menu: &[] },
+                    Item { id: "page.boxes", icon: "columns-2", small: false, menu: &[] },
                 ],
             },
             Group {
-                name: "Combine",
+                name: "Page Marks",
                 items: &[
-                    Item { id: "page.combine", icon: "files" },
-                    Item { id: "page.organize", icon: "layout_grid" },
-                ],
-            },
-            Group {
-                name: "Optimize",
-                items: &[
-                    Item { id: "optimize.reduce", icon: "file-down" },
-                    Item { id: "optimize.advanced", icon: "settings-2" },
-                    Item { id: "optimize.audit", icon: "gauge" },
+                    Item { id: "edit.watermark", icon: "stamp", small: false, menu: &["edit.watermark.update", "edit.watermark.remove"] },
+                    Item { id: "edit.background", icon: "image", small: false, menu: &["edit.background.update", "edit.background.remove"] },
+                    Item { id: "edit.header_footer", icon: "layers", small: false, menu: &["edit.header_footer.update", "edit.header_footer.remove"] },
+                    Item { id: "edit.bates", icon: "list", small: false, menu: &[] },
+                    Item { id: "page.number", icon: "hash", small: false, menu: &[] },
                 ],
             },
         ],
@@ -264,102 +287,50 @@ pub(crate) static TABS: &[Tab] = &[
         name: "Convert",
         groups: &[
             Group {
-                name: "Export",
-                items: &[
-                    Item { id: "export.image", icon: "image" },
-                    Item { id: "export.text", icon: "type" },
-                    Item { id: "export.docx", icon: "file-text" },
-                    Item { id: "export.pptx", icon: "presentation" },
-                    Item { id: "export.html", icon: "file-symlink" },
-                ],
-            },
-            Group {
-                name: "Recognise text",
-                items: &[
-                    Item { id: "ocr.recognize", icon: "scan-text" },
-                    Item { id: "ocr.enhance", icon: "sparkles" },
-                    Item { id: "ocr.correct", icon: "text-select" },
-                ],
-            },
-            Group {
                 name: "Create",
                 items: &[
-                    Item { id: "create.blank", icon: "file-plus-2" },
-                    Item { id: "create.file", icon: "file-input" },
-                    Item { id: "create.images", icon: "image" },
-                    Item { id: "create.clipboard", icon: "copy-plus" },
-                ],
-            },
-        ],
-    },
-    Tab {
-        name: "Share",
-        groups: &[
-            Group {
-                name: "Send",
-                items: &[
-                    Item { id: "file.save_as", icon: "save" },
-                    Item { id: "export.image", icon: "image" },
-                    Item { id: "print.dialog", icon: "printer" },
-                ],
-            },
-        ],
-    },
-    Tab {
-        name: "Review",
-        groups: &[
-            Group {
-                name: "Compare",
-                items: &[
-                    Item { id: "doc.compare", icon: "git-compare" },
+                    Item { id: "optimize.reduce", icon: "file-down", small: false, menu: &[] },
+                    Item { id: "optimize.advanced", icon: "settings-2", small: true, menu: &[] },
+                    Item { id: "export.all_images", icon: "image", small: true, menu: &[] },
                 ],
             },
             Group {
-                name: "Accessibility",
+                name: "Modify",
                 items: &[
-                    Item { id: "a11y.check", icon: "accessibility" },
-                    Item { id: "a11y.report", icon: "file-text" },
-                    Item { id: "a11y.reading_options", icon: "book-open" },
+                    Item { id: "export.docx", icon: "file-text", small: false, menu: &[] },
+                    Item { id: "export.pptx", icon: "presentation", small: false, menu: &[] },
+                    Item { id: "export.rtf", icon: "file-text", small: true, menu: &[] },
+                    Item { id: "export.html", icon: "file-symlink", small: true, menu: &[] },
                 ],
             },
             Group {
-                name: "Prepare",
+                name: "Export",
                 items: &[
-                    Item { id: "actions.wizard", icon: "list-checks" },
-                    Item { id: "actions.distribution", icon: "send" },
-                ],
-            },
-        ],
-    },
-    Tab {
-        name: "Bookmarks",
-        groups: &[
-            Group {
-                name: "Bookmarks",
-                items: &[
-                    Item { id: "bookmark.add", icon: "bookmark-plus" },
-                    Item { id: "bookmark.from_structure", icon: "list" },
-                    Item { id: "bookmark.from_text_styles", icon: "list" },
-                ],
-            },
-        ],
-    },
-    Tab {
-        name: "Help",
-        groups: &[
-            Group {
-                name: "Help",
-                items: &[
-                    Item { id: "help.shortcuts", icon: "circle-help" },
-                    Item { id: "help.about", icon: "info" },
-                    Item { id: "help.check_updates", icon: "cloud" },
+                    Item { id: "export.image", icon: "image", small: false, menu: &[] },
+                    Item { id: "export.text", icon: "type", small: false, menu: &[] },
                 ],
             },
             Group {
-                name: "App",
+                name: "OCR",
                 items: &[
-                    Item { id: "app.preferences", icon: "settings" },
-                    Item { id: "tools.js_console", icon: "square-terminal" },
+                    Item { id: "ocr.recognize", icon: "scan-text", small: false, menu: &[] },
+                    Item { id: "ocr.enhance", icon: "sparkles", small: true, menu: &[] },
+                    Item { id: "ocr.recognize_batch", icon: "files", small: true, menu: &[] },
+                    Item { id: "ocr.correct", icon: "text-select", small: true, menu: &[] },
+                ],
+            },
+            Group {
+                name: "Enhance Pages",
+                items: &[
+                    Item { id: "actions.optimize_scans", icon: "scan", small: false, menu: &[] },
+                    Item { id: "ocr.enhance_camera", icon: "image", small: true, menu: &[] },
+                ],
+            },
+            Group {
+                name: "Convert Colors",
+                items: &[
+                    Item { id: "prepress.convert_colors", icon: "settings-2", small: false, menu: &[] },
+                    Item { id: "prepress.marks", icon: "shield-check", small: true, menu: &[] },
                 ],
             },
         ],
@@ -395,7 +366,27 @@ fn shown_tab(ui: &egui::Ui) -> usize {
 
 /// How wide a group is when its buttons are drawn in one row.
 fn natural_width(group: &Group) -> f32 {
-    group.items.len() as f32 * BUTTON + GROUP_PAD
+    let mut columns = 0.0;
+    let mut run = 0;
+    for item in group.items {
+        if item.small {
+            run += 1;
+            if run == 3 {
+                columns += 1.0;
+                run = 0;
+            }
+        } else {
+            if run > 0 {
+                columns += 1.0;
+                run = 0;
+            }
+            columns += 1.0;
+        }
+    }
+    if run > 0 {
+        columns += 1.0;
+    }
+    columns * BUTTON + GROUP_PAD
 }
 
 /// The ribbon: the tab strip, then the selected tab's groups, with the groups that no longer fit collapsed from the
@@ -505,16 +496,88 @@ fn file_tab(app: &mut PdfCraftApp, ui: &mut egui::Ui) {
 }
 
 /// One group, drawn in full: its buttons in a row, its name under them.
-fn open_group(_app: &mut PdfCraftApp, ui: &mut egui::Ui, group: &'static Group) {
+fn open_group(app: &mut PdfCraftApp, ui: &mut egui::Ui, group: &'static Group) {
     ui.vertical(|ui| {
         ui.spacing_mut().item_spacing = egui::vec2(2.0, 2.0);
         ui.horizontal(|ui| {
+            ui.spacing_mut().item_spacing.x = 4.0;
+            let mut run: Vec<&'static Item> = Vec::new();
             for item in group.items {
-                button(ui, item);
+                if item.small {
+                    run.push(item);
+                    if run.len() == 3 {
+                        small_column(app, ui, &run);
+                        run.clear();
+                    }
+                } else {
+                    small_column(app, ui, &run);
+                    run.clear();
+                    large_button(app, ui, item);
+                }
             }
+            small_column(app, ui, &run);
         });
         ui.label(egui::RichText::new(group.name).size(10.5).color(ui.visuals().weak_text_color()));
     });
+}
+
+/// A column of up to three small rows, the icon beside its label, as the reference draws the
+/// secondary commands of a group.
+fn small_column(app: &mut PdfCraftApp, ui: &mut egui::Ui, items: &[&'static Item]) {
+    if items.is_empty() {
+        return;
+    }
+    ui.vertical(|ui| {
+        ui.spacing_mut().item_spacing.y = 1.0;
+        for item in items {
+            if item.menu.is_empty() {
+                Button::command(item.id).icon(IconSpec::svg(IconId::new(item.icon))).arrangement(Arrangement::Inline).show(ui);
+            } else {
+                menu_button(app, ui, item, Arrangement::Inline);
+            }
+        }
+    });
+}
+
+/// A large button, or one that opens the rest of its commands under it.
+fn large_button(app: &mut PdfCraftApp, ui: &mut egui::Ui, item: &'static Item) {
+    if item.menu.is_empty() {
+        button(ui, item);
+    } else {
+        menu_button(app, ui, item, Arrangement::Stacked);
+    }
+}
+
+/// A button named for its command, opening the rest of the item's commands under itself: the
+/// reference's Watermarks, which opens Add, Update and Remove.
+fn menu_button(app: &mut PdfCraftApp, ui: &mut egui::Ui, item: &'static Item, arrangement: Arrangement) {
+    let label = command_label(item.id);
+    let face = Button::new(format!("{label} \u{25be}")).icon(IconSpec::svg(IconId::new(item.icon))).arrangement(arrangement);
+    let opener = face.show(ui);
+    let mut ids: Vec<&'static str> = vec![item.id];
+    ids.extend(item.menu.iter().copied());
+    let entries: Vec<Entry<usize>> = ids
+        .iter()
+        .enumerate()
+        .filter_map(|(n, id)| {
+            let spec = pdfcraft_engine::commands::command(id)?;
+            Some(Entry::new(n, Label::from(literal(&crate::i18n::menu_label(spec.id, spec.label)))).enabled(app.command_enabled(spec)))
+        })
+        .collect();
+    let picked = Menu::new(label).opened_by(&opener, Trigger::Click).pick(ui, &entries).picked;
+    if let Some(n) = picked
+        && let Some(id) = ids.get(n).copied()
+    {
+        app.run_command(ui.ctx(), id);
+    }
+}
+
+/// The command's label in the window's language, as the menus write it.
+fn command_label(id: &str) -> String {
+    match pdfcraft_engine::commands::command(id) {
+        Some(spec) => crate::i18n::menu_label(spec.id, spec.label),
+        None => id.to_owned(),
+    }
 }
 
 /// One button: the command's icon over the command's own label, bound to the command so its enabled state and its
