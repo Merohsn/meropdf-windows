@@ -76,6 +76,10 @@ fn main() -> Result<(), String> {
     let mut area: Option<[f32; 4]> = None;
     // A command to run once the document is open, for a shot of a dialog.
     let mut run: Option<String> = None;
+    // The app's unit, so a dialog's lengths read in it.
+    let mut units: Option<String> = None;
+    // The watermark draft's offsets, in points, so a dialog shot has lengths to show.
+    let mut wm_offset: Option<[f64; 2]> = None;
     while let Some(a) = args.next() {
         match a.strip_prefix("--") {
             Some("size") => {
@@ -88,6 +92,13 @@ fn main() -> Result<(), String> {
             Some("ocr-verify") => ocr_verify = args.next().is_some_and(|v| v == "on"),
             Some("snapshot") => snapshot = true,
             Some("run") => run = args.next(),
+            Some("units") => units = Some(args.next().unwrap_or_default()),
+            Some("wm-offset") => {
+                let v = args.next().unwrap_or_default();
+                let n: Vec<f64> = v.split(',').filter_map(|p| p.trim().parse().ok()).collect();
+                let [x, y] = n[..] else { return Err("--wm-offset x,y".into()) };
+                wm_offset = Some([x, y]);
+            }
             Some("area") => {
                 let v = args.next().unwrap_or_default();
                 let n: Vec<f32> = v.split(',').filter_map(|p| p.trim().parse().ok()).collect();
@@ -134,6 +145,12 @@ fn main() -> Result<(), String> {
         }
         if let Some(rect) = area {
             app.shot_keep_snapshot_area(0, rect);
+        }
+        if let Some(unit) = &units {
+            app.shot_set_units(unit);
+        }
+        if let Some(offset) = wm_offset {
+            app.shot_set_watermark_offset(offset);
         }
         if let Some(id) = &run
             && !app.execute(&cc.egui_ctx, id)
