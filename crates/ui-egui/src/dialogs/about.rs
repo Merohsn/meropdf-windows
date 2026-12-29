@@ -12,13 +12,13 @@ use crate::PdfCraftApp;
 /// address and the app acts on it; this one is no web address, so it is never opened.
 const COPY_LINK: &str = "pdfcraft:copy-version-info";
 
-/// What the About tab shows: PdfCraft's name, blurb and version, the ArtCraft brand, and the community links
+/// What the About tab shows: MeroPDF Editor's name, blurb and version, the ArtCraft brand, and the community links
 /// with the Copy version info action after them. `version` is the one the running app gives for itself, so
 /// the tab shows the version that Copy version info copies.
 fn info(version: Option<&str>) -> AboutInfo {
     let info = AboutInfo::new(
         "MeroPDF Editor",
-        tl!("An open-source PDF editor in Rust, based on PdfCraft. MIT OR Apache-2.0."),
+        tl!("An open-source PDF editor in Rust, based on MeroPDF Editor. MIT OR Apache-2.0."),
         pdfcraft_engine::build_info::version_reported(version),
     )
     .built_with("Rendering: hayro (bootstrap) · UI: egui · Icons: Lucide (ISC) · Fonts: Inter, JetBrains Mono, Dancing Script (OFL)");
