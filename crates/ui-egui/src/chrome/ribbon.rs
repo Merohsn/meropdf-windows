@@ -348,7 +348,9 @@ use craft::ui::runtime::env::Label;
 use crate::PdfCraftApp;
 
 /// The width one button keeps, so a group's length is known before it is drawn.
-const BUTTON: f32 = 80.0;
+const BUTTON: f32 = 76.0;
+/// How wide a column of three small rows is: the icon and its label, as the reference draws them.
+const SMALL_COLUMN: f32 = 150.0;
 /// What a group adds around its buttons.
 const GROUP_PAD: f32 = 18.0;
 /// How wide a collapsed group's button is, before its name is measured.
@@ -372,21 +374,21 @@ fn natural_width(group: &Group) -> f32 {
         if item.small {
             run += 1;
             if run == 3 {
-                columns += 1.0;
+                columns += SMALL_COLUMN;
                 run = 0;
             }
         } else {
             if run > 0 {
-                columns += 1.0;
+                columns += SMALL_COLUMN;
                 run = 0;
             }
-            columns += 1.0;
+            columns += BUTTON;
         }
     }
     if run > 0 {
-        columns += 1.0;
+        columns += SMALL_COLUMN;
     }
-    columns * BUTTON + GROUP_PAD
+    columns + GROUP_PAD
 }
 
 /// The ribbon: the tab strip, then the selected tab's groups, with the groups that no longer fit collapsed from the
@@ -396,7 +398,7 @@ fn natural_width(group: &Group) -> f32 {
 /// buttons followed by a caption line used to come back short of the caption, which was then painted under the slot's
 /// edge and cut in half. The strip, the buttons and the caption now have room named here.
 const STRIP: f32 = 30.0;
-const RIBBON: f32 = 118.0;
+const RIBBON: f32 = 146.0;
 /// The caption line under each open group.
 const CAPTION: f32 = 16.0;
 
