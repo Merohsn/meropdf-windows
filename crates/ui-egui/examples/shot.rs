@@ -72,6 +72,8 @@ fn main() -> Result<(), String> {
     let mut drags: Vec<(f32, f32, f32, f32)> = Vec::new();
     // Arm the Snapshot tool on the open document, so a drag draws a selection rather than panning.
     let mut snapshot = false;
+    // A Snapshot area to keep, in page points, for a shot of the kept selection and its grips.
+    let mut area: Option<[f32; 4]> = None;
     while let Some(a) = args.next() {
         match a.strip_prefix("--") {
             Some("size") => {
@@ -83,6 +85,12 @@ fn main() -> Result<(), String> {
             Some("width") => width = Some(args.next().and_then(|v| v.parse().ok()).ok_or("bad --width")?),
             Some("ocr-verify") => ocr_verify = args.next().is_some_and(|v| v == "on"),
             Some("snapshot") => snapshot = true,
+            Some("area") => {
+                let v = args.next().unwrap_or_default();
+                let n: Vec<f32> = v.split(',').filter_map(|p| p.trim().parse().ok()).collect();
+                let [x0, y0, x1, y1] = n[..] else { return Err("--area x0,y0,x1,y1".into()) };
+                area = Some([x0, y0, x1, y1]);
+            }
             Some("drag") => {
                 let v = args.next().unwrap_or_default();
                 let n: Vec<f32> = v.split(',').filter_map(|p| p.trim().parse().ok()).collect();
@@ -120,6 +128,9 @@ fn main() -> Result<(), String> {
         }
         if snapshot && !app.execute(&cc.egui_ctx, "edit.snapshot") {
             eprintln!("shot: --snapshot: the Snapshot tool did not arm");
+        }
+        if let Some(rect) = area {
+            app.shot_keep_snapshot_area(0, rect);
         }
         app
     });
