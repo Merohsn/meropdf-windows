@@ -20,7 +20,6 @@ use crate::{PdfCraftApp, side_panels};
 pub(crate) mod doc_tabs;
 mod mode_bar;
 mod ribbon;
-mod ribbon_x;
 pub(crate) mod view_rail;
 
 pub(crate) const HOME_ICON: &str = "home";
@@ -59,7 +58,7 @@ pub(crate) fn shell(app: &mut PdfCraftApp, ui: &mut egui::Ui) {
             // options bar's single line, which is what clipped the labels and the captions in the first renders.
             Slot::new("ribbon").size(SlotSize::Content).visible(ribbon_visible),
             |_| None,
-            |ui, _, app: &mut PdfCraftApp| ribbon_x::show(app, ui),
+            |ui, _, app: &mut PdfCraftApp| ribbon::show(app, ui),
         )
         .top(
             Slot::new("view-rail-top").visible(controls_bar),
