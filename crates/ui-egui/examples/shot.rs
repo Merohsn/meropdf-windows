@@ -74,6 +74,8 @@ fn main() -> Result<(), String> {
     let mut snapshot = false;
     // A Snapshot area to keep, in page points, for a shot of the kept selection and its grips.
     let mut area: Option<[f32; 4]> = None;
+    // A command to run once the document is open, for a shot of a dialog.
+    let mut run: Option<String> = None;
     while let Some(a) = args.next() {
         match a.strip_prefix("--") {
             Some("size") => {
@@ -85,6 +87,7 @@ fn main() -> Result<(), String> {
             Some("width") => width = Some(args.next().and_then(|v| v.parse().ok()).ok_or("bad --width")?),
             Some("ocr-verify") => ocr_verify = args.next().is_some_and(|v| v == "on"),
             Some("snapshot") => snapshot = true,
+            Some("run") => run = args.next(),
             Some("area") => {
                 let v = args.next().unwrap_or_default();
                 let n: Vec<f32> = v.split(',').filter_map(|p| p.trim().parse().ok()).collect();
@@ -131,6 +134,11 @@ fn main() -> Result<(), String> {
         }
         if let Some(rect) = area {
             app.shot_keep_snapshot_area(0, rect);
+        }
+        if let Some(id) = &run
+            && !app.execute(&cc.egui_ctx, id)
+        {
+            eprintln!("shot: --run {id}: the command did not run");
         }
         app
     });
