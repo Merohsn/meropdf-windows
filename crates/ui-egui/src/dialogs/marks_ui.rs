@@ -970,11 +970,11 @@ fn rows(kind: MarkKind, g: &Geometry, which: Option<&[(String, String)]>) -> Vec
                 [("behind".to_string(), tl!("Appear behind page").to_string()), ("above".to_string(), tl!("Appear on top of page").to_string())];
             rows.push(Param::new("wm.behind", tl!("Location"), ParamKind::radio(place.map(|(i, l)| (i, l.into())).to_vec(), Some("behind".into()))));
             // The reference's Units combo sits over the offsets: millimetres or inches, whatever the app counts in.
-            let om = offset_units_of(offset_unit_id(m));
+            let om = offset_units_of(offset_unit_id(&m));
             rows.push(Param::new(
                 "wm.offset.unit",
                 tl!("Units"),
-                choice(OFFSET_UNITS.iter().map(|(id, unit)| ((*id).to_string(), unit.label().to_string())), offset_unit_id(m)),
+                choice(OFFSET_UNITS.iter().map(|(id, unit)| ((*id).to_string(), unit.label().to_string())), offset_unit_id(&m)),
             ));
             for (k, label) in [(0, tl!("Horizontal offset from centre")), (1, tl!("Vertical offset from centre"))] {
                 rows.push(
@@ -1423,7 +1423,7 @@ impl PdfCraftApp {
             if let Some(prev) = offset_units_prev(fields).filter(|p| (p.per - chosen.per).abs() > f64::EPSILON) {
                 convert_offsets(fields, &prev, &chosen);
                 if let Some(id) = fields.text("wm.offset.unit") {
-                    fields.set("wm.offset.unit.prev", FieldValue::Text(id));
+                    fields.set("wm.offset.unit.prev", FieldValue::Text(id.to_string()));
                 }
             }
             let mut draft = base.clone();
