@@ -537,7 +537,12 @@ fn small_column(app: &mut PdfCraftApp, ui: &mut egui::Ui, items: &[&'static Item
     ui.vertical(|ui| {
         ui.spacing_mut().item_spacing.y = 1.0;
         for item in items {
-            if item.menu.is_empty() {
+            if let Some(label) = plain_label(item.id) {
+                let face = Button::new(literal(label)).icon(IconSpec::svg(IconId::new(item.icon))).arrangement(Arrangement::Inline);
+                if face.show(ui).clicked() {
+                    app.run_command(ui.ctx(), item.id);
+                }
+            } else if item.menu.is_empty() {
                 Button::command(item.id).icon(IconSpec::svg(IconId::new(item.icon))).arrangement(Arrangement::Inline).show(ui);
             } else {
                 menu_button(app, ui, item, Arrangement::Inline);
@@ -549,7 +554,7 @@ fn small_column(app: &mut PdfCraftApp, ui: &mut egui::Ui, items: &[&'static Item
 /// A large button, or one that opens the rest of its commands under it.
 fn large_button(app: &mut PdfCraftApp, ui: &mut egui::Ui, item: &'static Item) {
     if item.menu.is_empty() {
-        button(ui, item);
+        button(app, ui, item);
     } else {
         menu_button(app, ui, item, Arrangement::Stacked);
     }
@@ -589,12 +594,31 @@ fn command_label(id: &str) -> String {
 
 /// One button: the command's icon over the command's own label, bound to the command so its enabled state and its
 /// action are the engine's, not the ribbon's.
-fn button(ui: &mut egui::Ui, item: &'static Item) {
+fn button(app: &mut PdfCraftApp, ui: &mut egui::Ui, item: &'static Item) {
+    // The clipboard commands are the framework's, not the engine's, so they carry no label of ours to show:
+    // they are named here and run on the click.
+    if let Some(label) = plain_label(item.id) {
+        let face = Button::new(literal(label)).icon(IconSpec::svg(IconId::new(item.icon))).arrangement(Arrangement::Stacked).least_width(LeastWidth::Points((BUTTON - 4.0) as u16));
+        if face.show(ui).clicked() {
+            app.run_command(ui.ctx(), item.id);
+        }
+        return;
+    }
     Button::command(item.id)
         .icon(IconSpec::svg(IconId::new(item.icon)))
         .arrangement(Arrangement::Stacked)
         .least_width(LeastWidth::Points((BUTTON - 4.0) as u16))
         .show(ui);
+}
+
+/// The name of a command the engine's registry does not name: the framework's clipboard commands.
+fn plain_label(id: &str) -> Option<&'static str> {
+    match id {
+        "edit.copy" => Some("Copy"),
+        "edit.paste" => Some("Paste"),
+        "edit.cut" => Some("Cut"),
+        _ => None,
+    }
 }
 
 /// A group the row had no room for: one button carrying the group's name, which opens the group's commands under it.
