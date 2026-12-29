@@ -272,6 +272,13 @@ impl PdfCraftApp {
         self.units = unit;
     }
 
+    /// Outline the rectangle a marks dialog's preview overlay paints into, so a shot shows whether the overlay runs.
+    /// A harness hook; the app itself never calls it.
+    #[doc(hidden)]
+    pub fn shot_mark_probe(&mut self, on: bool) {
+        crate::dialogs::marks_ui::shot_mark_probe(on);
+    }
+
     /// The watermark draft's offsets, in points, before its dialog opens. A harness hook; the app itself never
     /// calls it.
     #[doc(hidden)]
