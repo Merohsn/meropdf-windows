@@ -152,7 +152,7 @@ fn main() -> Result<(), String> {
         if let Some(rect) = area {
             app.shot_keep_snapshot_area(0, rect);
         }
-        pdfcraft_ui_egui::dialogs::marks_ui::shot_mark_probe(mark_probe);
+        app.shot_mark_probe(mark_probe);
         if let Some(unit) = &units {
             app.shot_set_units(unit);
         }
