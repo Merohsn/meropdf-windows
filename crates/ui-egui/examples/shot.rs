@@ -80,6 +80,8 @@ fn main() -> Result<(), String> {
     let mut units: Option<String> = None;
     // The watermark draft's offsets, in points, so a dialog shot has lengths to show.
     let mut wm_offset: Option<[f64; 2]> = None;
+    // How long to keep stepping frames before the capture, for a picture that a background render fills in.
+    let mut settle = 0u64;
     while let Some(a) = args.next() {
         match a.strip_prefix("--") {
             Some("size") => {
@@ -93,6 +95,7 @@ fn main() -> Result<(), String> {
             Some("snapshot") => snapshot = true,
             Some("run") => run = args.next(),
             Some("units") => units = Some(args.next().unwrap_or_default()),
+            Some("settle") => settle = args.next().and_then(|v| v.parse().ok()).ok_or("bad --settle ms")?,
             Some("wm-offset") => {
                 let v = args.next().unwrap_or_default();
                 let n: Vec<f64> = v.split(',').filter_map(|p| p.trim().parse().ok()).collect();
@@ -194,6 +197,12 @@ fn main() -> Result<(), String> {
         harness.run_steps(1);
         harness.drop_at(to);
         harness.run_steps(6);
+    }
+    // A dialog's preview fills in from a background page render; keep stepping frames so the capture shows it.
+    let settle_start = Instant::now();
+    while settle_start.elapsed() < Duration::from_millis(settle) {
+        harness.run_steps(2);
+        std::thread::sleep(Duration::from_millis(30));
     }
     let mut image = harness.render()?;
     if let Some(w) = width.filter(|w| *w < image.width()) {
