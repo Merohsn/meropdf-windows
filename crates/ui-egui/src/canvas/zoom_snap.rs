@@ -259,6 +259,26 @@ impl PdfCraftApp {
         }
     }
 
+    /// Count lengths in the unit `id` names (`in`, `mm`, `cm`, `pt`), so a screenshot can show a dialog's lengths in
+    /// it. A harness hook; the app itself never calls it.
+    #[doc(hidden)]
+    pub fn shot_set_units(&mut self, id: &str) {
+        let unit = match id {
+            "in" | "inch" | "inches" => crate::persist::units::Unit::Inches,
+            "mm" | "millimetre" | "millimetres" | "millimeter" | "millimeters" => crate::persist::units::Unit::Millimetres,
+            "cm" | "centimetre" | "centimetres" | "centimeter" | "centimeters" => crate::persist::units::Unit::Centimetres,
+            _ => crate::persist::units::Unit::Points,
+        };
+        self.units = unit;
+    }
+
+    /// The watermark draft's offsets, in points, before its dialog opens. A harness hook; the app itself never
+    /// calls it.
+    #[doc(hidden)]
+    pub fn shot_set_watermark_offset(&mut self, offset: [f64; 2]) {
+        self.marks_draft.wm.offset = offset;
+    }
+
     /// Finish a Snapshot drag: copy the area `view_rect` of `page`.
     pub(crate) fn finish_marquee(&mut self, ctx: &egui::Context, index: usize, done: (usize, [f32; 4])) {
         let (page, view_rect) = done;
