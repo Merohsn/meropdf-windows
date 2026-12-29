@@ -142,7 +142,12 @@ jobs:
           if (-not $p.WaitForExit(240000)) { $p.Kill(); throw "the narrow shot hung for 4 minutes and was killed" }
           if ($p.ExitCode -ne 0) { throw "the narrow shot failed, exit $($p.ExitCode)" }
 
-      # A real document, Snapshot armed and a selection dragged by hand: the shot that shows the grips.
+      # The Snapshot grips' arithmetic, proven by tests rather than by a picture.
+      - name: Test the Snapshot grips
+        shell: pwsh
+        run: cargo test --release --locked -p pdfcraft-ui-egui --lib canvas::zoom_snap::tests
+
+      # A real document, Snapshot armed and a selection kept: the shot that shows the grips.
       - name: Render the Snapshot selection
         shell: pwsh
         run: |
