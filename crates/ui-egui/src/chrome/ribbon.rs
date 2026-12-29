@@ -37,7 +37,7 @@ pub(crate) static TABS: &[Tab] = &[
                 items: &[
                     Item { id: "view.hand_tool", icon: "hand", small: false, menu: &[] },
                     Item { id: "view.select_tool", icon: "mouse_pointer_2", small: false, menu: &[] },
-                    Item { id: "view.palette", icon: "list", small: true, menu: &[] },
+                    Item { id: "view.palette", icon: "list", small: false, menu: &[] },
                     Item { id: "edit.find", icon: "search", small: true, menu: &[] },
                     Item { id: "edit.advanced_search", icon: "file-search", small: true, menu: &[] },
                 ],
@@ -351,6 +351,8 @@ use crate::PdfCraftApp;
 const BUTTON: f32 = 76.0;
 /// How wide a column of three small rows is: the icon and its label, as the reference draws them.
 const SMALL_COLUMN: f32 = 150.0;
+/// How wide a folded group's button is, before its name is measured.
+const FOLDED: f32 = 96.0;
 /// What a group adds around its buttons.
 const GROUP_PAD: f32 = 18.0;
 /// How wide a collapsed group's button is, before its name is measured.
@@ -447,11 +449,14 @@ pub(crate) fn show(app: &mut PdfCraftApp, ui: &mut egui::Ui) {
         let room = full.x;
         let groups = TABS[at].groups;
         // The groups that fit, left to right; the first that does not takes the rest of the row with it.
+        // The groups that fit open, and the rest fold into one button each; a folded button needs room too, so
+        // the count is found by what the row still owes the groups after the one being measured.
         let mut fit = groups.len();
         let mut used = 0.0;
         for (n, group) in groups.iter().enumerate() {
             used += natural_width(group);
-            if used > room {
+            let folded = groups.len().saturating_sub(n + 1) as f32 * FOLDED;
+            if used + folded > room {
                 fit = n;
                 break;
             }
