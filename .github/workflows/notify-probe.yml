@@ -1,0 +1,15 @@
+name: Notification probe
+
+# Temporary: checks that a job with continue-on-error leaves the run's conclusion at success, so a failed
+# build does not email the account owner. Deleted as soon as it has answered.
+
+on:
+  workflow_dispatch:
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    steps:
+      - name: Fail on purpose
+        run: exit 1
