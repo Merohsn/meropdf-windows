@@ -561,6 +561,54 @@ impl MarginUnits {
     }
 }
 
+/// The two units the watermark dialog's Units row offers, as the reference's combo does.
+const OFFSET_UNITS: [(&str, crate::persist::units::Unit); 2] =
+    [("mm", crate::persist::units::Unit::Millimetres), ("in", crate::persist::units::Unit::Inches)];
+
+/// The unit the offset rows open on: millimetres when the app counts in millimetres or centimetres, else inches.
+fn offset_unit_id(m: &MarginUnits) -> &'static str {
+    if matches!(m.kind, UnitKind::Millimetres | UnitKind::Centimetres) {
+        "mm"
+    } else {
+        "in"
+    }
+}
+
+/// The units for an offset unit id.
+fn offset_units_of(id: &str) -> MarginUnits {
+    let unit = OFFSET_UNITS
+        .iter()
+        .find(|(u, _)| *u == id)
+        .map_or(crate::persist::units::Unit::Inches, |(_, unit)| *unit);
+    MarginUnits::of(unit)
+}
+
+/// The units the offset rows read in, from the dialog's Units row; the app's own when the row is not there.
+fn offset_units(f: &DialogFields, m: &MarginUnits) -> MarginUnits {
+    match f.text("wm.offset.unit") {
+        Some(id) => offset_units_of(&id),
+        None => MarginUnits { per: m.per, kind: m.kind, decimals: m.decimals },
+    }
+}
+
+/// The offset unit the dialog last read in, so a change of the Units row can convert the numbers.
+fn offset_units_prev(f: &DialogFields) -> Option<MarginUnits> {
+    f.text("wm.offset.unit.prev").map(|id| offset_units_of(&id))
+}
+
+/// Move the offset fields from one unit to another, keeping the lengths they stand for.
+fn convert_offsets(f: &mut DialogFields, from: &MarginUnits, to: &MarginUnits) {
+    if from.per <= 0.0 || (from.per - to.per).abs() < f64::EPSILON {
+        return;
+    }
+    for k in 0..2 {
+        let key = format!("wm.offset.{k}");
+        if let Some(v) = f.number(&key) {
+            f.set(key.as_str(), FieldValue::Number(v / from.per * to.per));
+        }
+    }
+}
+
 /// The standard faces a header can be drawn in (#3754), by the id their choice row keeps.
 const FACES: [(&str, FontFamily); 3] = [("helvetica", FontFamily::Helvetica), ("times", FontFamily::Times), ("courier", FontFamily::Courier)];
 
@@ -617,9 +665,13 @@ fn opening_fields(d: &MarksDraft, kind: MarkKind, m: &MarginUnits) -> DialogFiel
                 f.set("wm.rotation", FieldValue::Number(d.wm.rotation));
                 f.set("wm.opacity", FieldValue::Number(d.wm.opacity * 100.0));
                 f.set("wm.behind", FieldValue::Text(if d.wm.behind { "behind" } else { "above" }.into()));
-                // The offsets read in the app's own unit, as the reference's dialog reads its lengths.
-                f.set("wm.offset.0", FieldValue::Number(d.wm.offset[0] * m.per));
-                f.set("wm.offset.1", FieldValue::Number(d.wm.offset[1] * m.per));
+                // The offsets read in the unit the dialog's Units row names (the reference's "Units: mm"); the
+                // draft keeps points.
+                let om = offset_units_of(offset_unit_id(m));
+                f.set("wm.offset.unit", FieldValue::Text(offset_unit_id(m).into()));
+                f.set("wm.offset.unit.prev", FieldValue::Text(offset_unit_id(m).into()));
+                f.set("wm.offset.0", FieldValue::Number(d.wm.offset[0] * om.per));
+                f.set("wm.offset.1", FieldValue::Number(d.wm.offset[1] * om.per));
             } else {
                 f.set("file.scale", FieldValue::Number(d.bg.scale * 100.0));
                 f.set("marks.bg.colour", colour_value(d.bg.color));
@@ -695,10 +747,11 @@ fn read_fields(d: &mut MarksDraft, f: &DialogFields, kind: MarkKind, m: &MarginU
                 d.wm.rotation = f.number("wm.rotation").unwrap_or(d.wm.rotation);
                 d.wm.opacity = f.number("wm.opacity").map_or(d.wm.opacity, |p| p / 100.0);
                 d.wm.behind = f.text("wm.behind").map_or(d.wm.behind, |b| b == "behind");
+                let om = offset_units(f, m);
                 for k in 0..2 {
                     if let (Some(v), Some(slot)) = (f.number(&format!("wm.offset.{k}")), d.wm.offset.get_mut(k)) {
-                        // The field holds the app's unit; the draft keeps points.
-                        *slot = v / m.per;
+                        // The field holds the dialog's offset unit; the draft keeps points.
+                        *slot = if om.per > 0.0 { v / om.per } else { v };
                     }
                 }
             } else {
@@ -914,11 +967,18 @@ fn rows(kind: MarkKind, g: &Geometry, which: Option<&[(String, String)]>) -> Vec
             let place =
                 [("behind".to_string(), tl!("Appear behind page").to_string()), ("above".to_string(), tl!("Appear on top of page").to_string())];
             rows.push(Param::new("wm.behind", tl!("Location"), ParamKind::radio(place.map(|(i, l)| (i, l.into())).to_vec(), Some("behind".into()))));
+            // The reference's Units combo sits over the offsets: millimetres or inches, whatever the app counts in.
+            let om = offset_units_of(offset_unit_id(m));
+            rows.push(Param::new(
+                "wm.offset.unit",
+                tl!("Units"),
+                choice(OFFSET_UNITS.iter().map(|(id, unit)| ((*id).to_string(), unit.label().to_string())), offset_unit_id(m)),
+            ));
             for (k, label) in [(0, tl!("Horizontal offset from centre")), (1, tl!("Vertical offset from centre"))] {
                 rows.push(
-                    Param::number(format!("wm.offset.{k}"), label, 0.0, m.kind.step(), m.decimals)
-                        .unit(m.kind)
-                        .bounds(Some(-MAX_OFFSET * m.per), Some(MAX_OFFSET * m.per)),
+                    Param::number(format!("wm.offset.{k}"), label, 0.0, om.kind.step(), om.decimals)
+                        .unit(om.kind)
+                        .bounds(Some(-MAX_OFFSET * om.per), Some(MAX_OFFSET * om.per)),
                 );
             }
         }
@@ -1356,6 +1416,14 @@ impl PdfCraftApp {
         // Passed inline: a closure made apart from the call gets one lifetime for its argument and result.
         // PLAN: assumed `self.dialogs: DialogHost`, `self.host`/`self.wake` (pdf-hub-w1 note 11)
         let mut dialog = HostedParamDialog::new(ctx, dialog_key(kind), fields, move |fields: &mut DialogFields| {
+            // A change of the Units row converts the offsets rather than reading the same numbers as another unit.
+            let chosen = offset_units(fields, &units);
+            if let Some(prev) = offset_units_prev(fields).filter(|p| (p.per - chosen.per).abs() > f64::EPSILON) {
+                convert_offsets(fields, &prev, &chosen);
+                if let Some(id) = fields.text("wm.offset.unit") {
+                    fields.set("wm.offset.unit.prev", FieldValue::Text(id));
+                }
+            }
             let mut draft = base.clone();
             read_fields(&mut draft, fields, kind, &units);
             let has_file = fields.text("file.path").is_some_and(|p| !p.is_empty());
@@ -1809,6 +1877,24 @@ mod tests {
         assert!(matches!(hidden, Some(Layer::Hidden)), "the page's own backdrop still hides the picture");
         assert!(!asked, "a hidden picture renders no sheet");
         // With no picture to place, `overlay` takes its name-frame arm.
+    }
+
+    #[test]
+    fn the_units_row_converts_the_offsets() {
+        use crate::persist::units::Unit;
+        let inches = MarginUnits::of(Unit::Inches);
+        let millimetres = MarginUnits::of(Unit::Millimetres);
+        let mut f = DialogFields::new();
+        f.set("wm.offset.0", FieldValue::Number(1.0));
+        f.set("wm.offset.1", FieldValue::Number(-0.5));
+        f.set("wm.offset.unit", FieldValue::Text("mm".into()));
+        f.set("wm.offset.unit.prev", FieldValue::Text("in".into()));
+        convert_offsets(&mut f, &inches, &millimetres);
+        assert!((f.number("wm.offset.0").unwrap() - 25.4).abs() < 0.001);
+        assert!((f.number("wm.offset.1").unwrap() + 12.7).abs() < 0.001);
+        // The draft keeps points: 25.4 mm is an inch, 72 points.
+        let reading = offset_units(&f, &inches);
+        assert!((25.4 / reading.per - 72.0).abs() < 0.001);
     }
 
     #[test]
