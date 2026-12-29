@@ -165,6 +165,15 @@ jobs:
           if (-not $p.WaitForExit(240000)) { $p.Kill(); throw "the watermark shot hung for 4 minutes and was killed" }
           if ($p.ExitCode -ne 0) { throw "the watermark shot failed, exit $($p.ExitCode)" }
 
+      # The same dialog counting in millimetres: the same offsets, read in the other unit.
+      - name: Render the Add Watermark dialog in millimetres
+        shell: pwsh
+        run: |
+          $shotArgs = @("shots/watermark-mm.png", "crates/ui-egui/tests/data/form.pdf", "--size", "1400x900", "--scale", "1", "--units", "mm", "--wm-offset", "-144,36", "--run", "edit.watermark")
+          $p = Start-Process -FilePath "target\release\examples\shot.exe" -ArgumentList $shotArgs -PassThru -NoNewWindow
+          if (-not $p.WaitForExit(240000)) { $p.Kill(); throw "the millimetre watermark shot hung for 4 minutes and was killed" }
+          if ($p.ExitCode -ne 0) { throw "the millimetre watermark shot failed, exit $($p.ExitCode)" }
+
       - uses: actions/upload-artifact@v4
         with:
           name: mero-ribbon-shots
