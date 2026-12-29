@@ -69,7 +69,7 @@ impl AgentsPart {
         self.draft.set(crate::agents::PAGE, &crate::agents::prefs_json(&self.saved));
     }
 
-    /// The draft key of PdfCraft's own consent.
+    /// The draft key of MeroPDF Editor's own consent.
     fn connect_key() -> String {
         format!("{}.{}", crate::agents::PAGE, crate::agents::CONNECT_AGENTS)
     }
@@ -95,7 +95,7 @@ impl AgentsPart {
 
     /// The page: the framework's Agents page over the draft. With the suite's `AI-MCP` flag the
     /// ArtCraft Launcher's switch decides and the page has none of its own; without it, *Let AI
-    /// agents use this window* is PdfCraft's own consent
+    /// agents use this window* is MeroPDF Editor's own consent
     /// ([`crate::agents::AgentPrefs::connect_agents`], off by default, as in PhotoCraft) above
     /// Allow Agent Control and Control Port, then the agent folders and the closed-app choice
     /// ([`Self::folder_rows`]). A tick an agent's input or a `--control` run sends is
@@ -128,7 +128,7 @@ impl AgentsPart {
     }
 
     /// The agent folders and the closed-app choice, which the framework's page shows only with the
-    /// suite's `AI-MCP` flag: without it PdfCraft's own consent lets agents into the window, and
+    /// suite's `AI-MCP` flag: without it MeroPDF Editor's own consent lets agents into the window, and
     /// they use the same folders. Returns whether the draft changed.
     fn folder_rows(&mut self, ui: &mut Ui) -> bool {
         use craft::control::agents::WhenAppClosed;
@@ -796,7 +796,7 @@ impl PreferencesModel for Prefs<'_> {
             return false;
         }
         let before = self.selection.clone();
-        // PdfCraft keeps its own appearance and no favourite themes (L-224).
+        // MeroPDF Editor keeps its own appearance and no favourite themes (L-224).
         let suite = self.app.suite_view();
         let system_dark = craft::ui::runtime::env::system_appearance(self.ctx).appearance.mode == Some(craft::theme::Mode::Dark);
         AppearancePage::new(&suite, Bind::bound(&mut *self.selection))
@@ -1041,7 +1041,7 @@ impl Prefs<'_> {
                 RowKind::Bool(d.restore_last_view),
             ));
             rows.push(RowSpec::new("general.reload", tl!("Reload documents when their files change on disk"), RowKind::Bool(d.reload_changed_files)));
-            rows.push(RowSpec::new("general.updates", tl!("Check for updates when PdfCraft starts"), RowKind::Bool(d.update_check_at_start)));
+            rows.push(RowSpec::new("general.updates", tl!("Check for updates when MeroPDF Editor starts"), RowKind::Bool(d.update_check_at_start)));
         }
         rows.push(RowSpec::new("general.secured_notice", tl!("Show a notice when a document is secured"), RowKind::Bool(d.show_secured_notice)));
         // Viewer chrome only: validation and the Signatures panel are the same either way (#4221).
@@ -1117,7 +1117,7 @@ impl Prefs<'_> {
             RowSpec::new("view.zoom", tl!("Custom zoom (%)"), RowKind::int((v.zoom * 100.0).round() as i64, 8..=6400)),
             RowSpec::new("view.always", tl!("Always use my default zoom and page layout"), RowKind::Bool(d.always_default_view)),
             RowSpec::new("view.text_links", tl!("Open web and email addresses written in the page text"), RowKind::Bool(d.text_links))
-                .help(tl!("Only web (http, https) and email addresses open, and PdfCraft asks first, as for other links.")),
+                .help(tl!("Only web (http, https) and email addresses open, and MeroPDF Editor asks first, as for other links.")),
             RowSpec::new(
                 "view.selection_footer_percent",
                 tl!("Footer excluded from text selection (% of page height)"),
