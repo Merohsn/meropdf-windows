@@ -561,13 +561,13 @@ mod grip_tests {
     fn a_press_in_the_middle_moves_the_area() {
         let start = Rect::from_min_max(pos2(100.0, 100.0), pos2(300.0, 200.0));
         let page = Rect::from_min_max(pos2(0.0, 0.0), pos2(595.0, 842.0));
-        let shifted = moved(start, vec2(40.0, 25.0), page);
+        let shifted = moved(start, Vec2::new(40.0, 25.0), page);
         assert_eq!(shifted.size(), start.size(), "a move keeps the area's size");
         assert_eq!(shifted.min, pos2(140.0, 125.0), "the area follows the pointer");
-        let past = moved(start, vec2(-500.0, -500.0), page);
+        let past = moved(start, Vec2::new(-500.0, -500.0), page);
         assert_eq!(past.min, pos2(0.0, 0.0), "a move past the top left stops at it");
         assert_eq!(past.size(), start.size(), "and keeps its size");
-        let far = moved(start, vec2(5000.0, 5000.0), page);
+        let far = moved(start, Vec2::new(5000.0, 5000.0), page);
         assert_eq!(far.max, pos2(595.0, 842.0), "a move past the bottom right stops at it too");
         assert_eq!(far.size(), start.size(), "with the size still kept");
     }
