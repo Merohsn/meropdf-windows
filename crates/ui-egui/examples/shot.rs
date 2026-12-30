@@ -76,6 +76,8 @@ fn main() -> Result<(), String> {
     let mut area: Option<[f32; 4]> = None;
     // A command to run once the document is open, for a shot of a dialog.
     let mut run: Option<String> = None;
+    // Areas to render as a Snapshot would, each printing its pixel size: the capture at more than one size and shape.
+    let mut captures: Vec<[f32; 4]> = Vec::new();
     // The app's unit, so a dialog's lengths read in it.
     let mut units: Option<String> = None;
     // The watermark draft's offsets, in points, so a dialog shot has lengths to show.
@@ -96,6 +98,12 @@ fn main() -> Result<(), String> {
             Some("run") => run = args.next(),
             Some("units") => units = Some(args.next().unwrap_or_default()),
             Some("settle") => settle = args.next().and_then(|v| v.parse().ok()).ok_or("bad --settle ms")?,
+            Some("capture") => {
+                let v = args.next().unwrap_or_default();
+                let n: Vec<f32> = v.split(',').filter_map(|p| p.trim().parse().ok()).collect();
+                let [x0, y0, x1, y1] = n[..] else { return Err("--capture x0,y0,x1,y1".into()) };
+                captures.push([x0, y0, x1, y1]);
+            }
             Some("wm-offset") => {
                 let v = args.next().unwrap_or_default();
                 let n: Vec<f64> = v.split(',').filter_map(|p| p.trim().parse().ok()).collect();
@@ -148,6 +156,12 @@ fn main() -> Result<(), String> {
         }
         if let Some(rect) = area {
             app.shot_keep_snapshot_area(0, rect);
+        }
+        for rect in &captures {
+            match app.shot_capture_size(&cc.egui_ctx, 0, 0, *rect) {
+                Ok((w, h)) => eprintln!("shot: capture {rect:?} -> {w}x{h}"),
+                Err(e) => eprintln!("shot: capture {rect:?} failed: {e}"),
+            }
         }
         if let Some(unit) = &units {
             app.shot_set_units(unit);
