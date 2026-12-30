@@ -164,14 +164,14 @@ jobs:
       - name: Render the Snapshot selection
         shell: pwsh
         run: |
-          & "target\release\examples\shot.exe" "shots/ribbon-snapshot.png" "crates/ui-egui/tests/data/form.pdf" --size 1400x900 --scale 1 --snapshot --area "100,100,340,180" --capture "100,100,340,180" --capture "220,140,280,560"
+          & "target\release\examples\shot.exe" "shots/ribbon-snapshot.png" "crates/ui-egui/tests/data/form.pdf" --size 1400x900 --scale 1 --zoom 100 --snapshot --area "100,100,340,180" --capture "100,100,340,180" --capture "220,140,280,560"
           if ($LASTEXITCODE -ne 0) { throw "the snapshot shot failed, exit $LASTEXITCODE" }
 
       # The same kept selection on a tall narrow area: the grips follow whatever shape was dragged.
       - name: Render the Snapshot selection tall
         shell: pwsh
         run: |
-          & "target\release\examples\shot.exe" "shots/ribbon-snapshot-tall.png" "crates/ui-egui/tests/data/form.pdf" --size 1400x900 --scale 1 --snapshot --area "220,140,280,560"
+          & "target\release\examples\shot.exe" "shots/ribbon-snapshot-tall.png" "crates/ui-egui/tests/data/form.pdf" --size 1400x900 --scale 1 --zoom 100 --snapshot --area "220,140,280,560"
           if ($LASTEXITCODE -ne 0) { throw "the tall snapshot shot failed, exit $LASTEXITCODE" }
 
       # The Add Watermark dialog over a real page, as the reference lays it out.
