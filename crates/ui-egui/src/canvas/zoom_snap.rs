@@ -77,6 +77,16 @@ fn resized(grip: Grip, start: Rect, at: Pos2, bounds: Rect) -> Rect {
     Rect::from_two_pos(r.min, r.max).intersect(bounds)
 }
 
+/// `start` moved by `delta`, kept whole inside `bounds`: a press in the middle of the kept area moves it rather
+/// than starting a new one, and the whole rectangle stays on the paper.
+fn moved(start: Rect, delta: Vec2, bounds: Rect) -> Rect {
+    let size = start.size();
+    let mut min = start.min + delta;
+    min.x = min.x.clamp(bounds.left(), (bounds.right() - size.x).max(bounds.left()));
+    min.y = min.y.clamp(bounds.top(), (bounds.bottom() - size.y).max(bounds.top()));
+    Rect::from_min_size(min, size)
+}
+
 /// The grip of `screen` that `at` takes, if any.
 fn grip_at(screen: Rect, at: Pos2) -> Option<Grip> {
     const GRIPS: [Grip; 8] = [Grip::Nw, Grip::N, Grip::Ne, Grip::E, Grip::Se, Grip::S, Grip::Sw, Grip::W];
@@ -101,6 +111,8 @@ pub(crate) struct SnapshotTool<'a> {
     area: Option<(usize, [f32; 4])>,
     /// The grip a press took: which one, its page, and the screen rectangle the area had at the press.
     grip: Option<(Grip, usize, Rect)>,
+    /// A move in flight: the page, the screen rectangle at the press, and where the pointer pressed.
+    moving: Option<(usize, Rect, Pos2)>,
     done: Option<(usize, [f32; 4])>,
 }
 
@@ -115,7 +127,7 @@ impl<'a> SnapshotTool<'a> {
         area: Option<(usize, [f32; 4])>,
     ) -> Self {
         let sizes = placed.iter().map(|p| (p.page, page_size_of(p.page))).collect();
-        Self { placed: placed.to_vec(), sizes, rotation, drag, area, grip: None, done: None }
+        Self { placed: placed.to_vec(), sizes, rotation, drag, area, grip: None, moving: None, done: None }
     }
 
     /// The kept area's page transform, its page and its rectangle on screen.
@@ -136,12 +148,17 @@ impl<'a> SnapshotTool<'a> {
 
 impl CanvasTool for SnapshotTool<'_> {
     fn press(&mut self, pointer: &ToolPointer, _cx: &mut ToolContext<'_>) -> ToolAction {
-        // A press on one of the kept area's grips resizes that area instead of starting a new one.
-        if let Some((_, page, screen)) = self.area_screen()
-            && let Some(grip) = grip_at(screen, pointer.pos)
-        {
-            self.grip = Some((grip, page, screen));
-            return ToolAction::Claimed;
+        // A press on one of the kept area's grips resizes that area, a press inside it moves it, and a press
+        // anywhere else starts a new one.
+        if let Some((_, page, screen)) = self.area_screen() {
+            if let Some(grip) = grip_at(screen, pointer.pos) {
+                self.grip = Some((grip, page, screen));
+                return ToolAction::Claimed;
+            }
+            if screen.contains(pointer.pos) {
+                self.moving = Some((page, screen, pointer.pos));
+                return ToolAction::Claimed;
+            }
         }
         match page_under(&self.placed, pointer.pos) {
             Some(placed) if self.drag.press(placed, pointer.pos) => ToolAction::Claimed,
@@ -158,12 +175,27 @@ impl CanvasTool for SnapshotTool<'_> {
             self.area = Some((page, [a.0.min(b.0), a.1.min(b.1), a.0.max(b.0), a.1.max(b.1)]));
             return;
         }
+        if let Some((page, start, from)) = self.moving {
+            let Some((xf, _, _)) = self.area_screen() else { return };
+            // The area keeps its size and stays on its page, so a move past the paper stops at its edge.
+            let r = moved(start, pointer.pos - from, xf.rect);
+            let (a, b) = (xf.screen_to_view(r.left_top()), xf.screen_to_view(r.right_bottom()));
+            self.area = Some((page, [a.0.min(b.0), a.1.min(b.1), a.0.max(b.0), a.1.max(b.1)]));
+            return;
+        }
         self.drag.drag(pointer.pos);
     }
 
     fn release(&mut self, pointer: &ToolPointer, _cx: &mut ToolContext<'_>) {
         // A grip let go copies the area at the size it was dragged to.
         if let Some((_, page, _)) = self.grip.take() {
+            if let Some((_, rect)) = self.area {
+                self.done = Some((page, rect));
+            }
+            return;
+        }
+        // A moved area is copied where it was left, at the size it kept.
+        if let Some((page, _, _)) = self.moving.take() {
             if let Some((_, rect)) = self.area {
                 self.done = Some((page, rect));
             }
@@ -183,6 +215,7 @@ impl CanvasTool for SnapshotTool<'_> {
     }
 
     fn cancel(&mut self, _reason: CancelReason, _cx: &mut ToolContext<'_>) {
+        self.moving = None;
         self.drag.cancel();
     }
 
@@ -209,6 +242,11 @@ impl CanvasTool for SnapshotTool<'_> {
                 Grip::N | Grip::S => CursorIcon::ResizeVertical,
                 Grip::E | Grip::W => CursorIcon::ResizeHorizontal,
             });
+        }
+        if let (Some((_, _, screen)), Some(p)) = (self.area_screen(), cx.pointer)
+            && screen.contains(p.pos)
+        {
+            return Cursor::System(CursorIcon::Move);
         }
         if cx.pointer.is_some_and(|p| page_under(&self.placed, p.pos).is_some()) {
             Cursor::System(CursorIcon::Crosshair)
@@ -257,6 +295,13 @@ impl PdfCraftApp {
         if let Some(view) = self.active.and_then(|i| self.views.get_mut(i)) {
             view.session.area_pick = Some((page, rect));
         }
+    }
+
+    /// Render `rect` (page view points) of `page` as a Snapshot would and report its pixel size, so a check can
+    /// compare two areas without the clipboard. A harness hook; the app itself never calls it.
+    #[doc(hidden)]
+    pub fn shot_capture_size(&self, ctx: &egui::Context, index: usize, page: usize, rect: [f32; 4]) -> Result<(u32, u32), String> {
+        self.render_area(ctx, index, page, rect).map(|(w, h, _)| (w, h))
     }
 
     /// Count lengths in the unit `id` names (`in`, `mm`, `cm`, `pt`), so a screenshot can show a dialog's lengths in
@@ -509,6 +554,22 @@ mod grip_tests {
         assert_eq!(grip_at(area, pos2(101.0, 99.0)), Some(Grip::Nw), "a press at a corner takes it");
         assert_eq!(grip_at(area, pos2(200.0, 101.0)), Some(Grip::N), "a press at an edge midpoint takes it");
         assert_eq!(grip_at(area, pos2(200.0, 150.0)), None, "a press in the middle of the area takes no grip");
+    }
+
+    /// A press in the middle moves the area without changing its size, and the area stops at the paper's edge.
+    #[test]
+    fn a_press_in_the_middle_moves_the_area() {
+        let start = Rect::from_min_max(pos2(100.0, 100.0), pos2(300.0, 200.0));
+        let page = Rect::from_min_max(pos2(0.0, 0.0), pos2(595.0, 842.0));
+        let shifted = moved(start, vec2(40.0, 25.0), page);
+        assert_eq!(shifted.size(), start.size(), "a move keeps the area's size");
+        assert_eq!(shifted.min, pos2(140.0, 125.0), "the area follows the pointer");
+        let past = moved(start, vec2(-500.0, -500.0), page);
+        assert_eq!(past.min, pos2(0.0, 0.0), "a move past the top left stops at it");
+        assert_eq!(past.size(), start.size(), "and keeps its size");
+        let far = moved(start, vec2(5000.0, 5000.0), page);
+        assert_eq!(far.max, pos2(595.0, 842.0), "a move past the bottom right stops at it too");
+        assert_eq!(far.size(), start.size(), "with the size still kept");
     }
 
     /// A corner moves both of its sides and an edge midpoint only one, and the area never leaves the page.
