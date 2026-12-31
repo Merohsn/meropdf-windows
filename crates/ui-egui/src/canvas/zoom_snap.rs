@@ -461,6 +461,32 @@ impl PdfCraftApp {
         });
     }
 
+    /// Copy the whole of the current page as the Snapshot tool does: one action, no rectangle to drag.
+    pub fn snapshot_page(&mut self, ctx: &egui::Context, index: usize) -> bool {
+        let Some((id, page)) = self.views.get(index).map(|v| (v.id, v.current())) else { return false };
+        if !self.may_copy(id) {
+            return false;
+        }
+        let Some(rect) = self
+            .session
+            .get(id)
+            .and_then(|d| d.info.pages.get(page))
+            .map(|p| [0.0, 0.0, f32::from(p.width), f32::from(p.height)])
+        else {
+            return false;
+        };
+        match self.snapshot(ctx, index, page, rect) {
+            Ok((w, h)) => {
+                self.notify_fmt("The whole page has been copied ({w} × {h} pixels)", &[("w", &w.to_string()), ("h", &h.to_string())]);
+                true
+            }
+            Err(e) => {
+                self.notify_fmt("Couldn't take the snapshot: {e}", &[("e", &e.to_string())]);
+                false
+            }
+        }
+    }
+
     /// Render `view_rect` (page view points) of `page` and copy it to the clipboard (and keep it
     /// in `last_snapshot`), at the current zoom or [`SNAPSHOT_MIN_SCALE`] if that is finer.
     pub fn snapshot(&mut self, ctx: &egui::Context, index: usize, page: usize, view_rect: [f32; 4]) -> Result<(u32, u32), String> {
