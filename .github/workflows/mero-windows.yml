@@ -167,6 +167,14 @@ jobs:
           & "target\release\examples\shot.exe" "shots/ribbon-snapshot.png" "crates/ui-egui/tests/data/form.pdf" --size 1400x900 --scale 1 --zoom 100 --snapshot --area "100,100,340,180" --capture "100,100,340,180" --capture "220,60,280,320"
           if ($LASTEXITCODE -ne 0) { throw "the snapshot shot failed, exit $LASTEXITCODE" }
 
+      # A real pointer drag on a grip at 100%: press on the south-east grip, drag out, let go. The log says what area
+      # and what pixel size it left; the picture shows the box at the size the drag made it.
+      - name: Drag a grip at 100%
+        shell: pwsh
+        run: |
+          & "target\release\examples\shot.exe" "shots/ribbon-snapshot-dragged.png" "crates/ui-egui/tests/data/form.pdf" --size 1400x900 --scale 1 --zoom 100 --snapshot --area "100,100,340,180" --drag "1004,531,1094,601"
+          if ($LASTEXITCODE -ne 0) { throw "the grip drag shot failed, exit $LASTEXITCODE" }
+
       # The same kept selection on a tall narrow area: the grips follow whatever shape was dragged.
       - name: Render the Snapshot selection tall
         shell: pwsh
