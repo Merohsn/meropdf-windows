@@ -520,9 +520,10 @@ impl PdfCraftApp {
         let (w, h, rgba) = self.render_area(ctx, index, page, view_rect)?;
         // The picture is kept before the clipboard is tried: Save as image works from it, and a machine with no
         // clipboard (a headless check, a locked desktop) still has the copy to save.
+        let image = ClipboardImage { width: w, height: h, rgba: rgba.to_vec() };
         self.last_snapshot = Some((w, h, rgba));
         self.last_snapshot_of = Some((self.views[index].id, page, view_rect));
-        self.clipboard.write_image(&ClipboardImage { width: w, height: h, rgba: rgba.to_vec() }).map(|_| ()).map_err(|e| e.to_string())?;
+        self.clipboard.write_image(&image).map(|_| ()).map_err(|e| e.to_string())?;
         Ok((w, h))
     }
 
