@@ -19,6 +19,13 @@ pub(super) fn tools_menu(_app: &PdfCraftApp) -> Vec<PanelRow> {
         .collect()
 }
 
+/// Whether a reorder drop leaves the pages exactly where they are: a copy dropped anywhere (a copy never moves the
+/// original), or a run of pages dropped on the gap it already starts at. Anything else moves them.
+fn reorder_changes_nothing(pages: &[usize], to: usize, copy: bool) -> bool {
+    let contiguous = pages.windows(2).all(|w| w[1] == w[0] + 1);
+    copy || (contiguous && pages.first().is_some_and(|&first| to == first))
+}
+
 /// The page thumbnails. A click goes to the page; ⌘/Ctrl-click and ⇧-click pick several pages (the selection page
 /// commands and Print act on) without moving the document. The context menu offers Extract, Cut, Copy and Paste on
 /// the picked pages; dragging moves them to the gap they are dropped on.
@@ -83,9 +90,8 @@ pub(super) fn body(app: &mut PdfCraftApp, ui: &mut egui::Ui) -> PanelResult {
                 pages.sort_unstable();
                 pages.dedup();
                 let Some(&first) = pages.first() else { continue };
-                let contiguous = pages.windows(2).all(|w| w[1] == w[0] + 1);
                 // A drop where the pages already are changes nothing.
-                if mv.copy || (contiguous && mv.to == first) {
+                if reorder_changes_nothing(&pages, mv.to, mv.copy) {
                     continue;
                 }
                 let to = mv.to;
@@ -168,10 +174,48 @@ fn delete_pages(view: &mut crate::DocView, n: usize, generation: u64) {
 }
 
 #[cfg(test)]
+mod reorder_tests {
+    use super::reorder_changes_nothing;
+
+    /// A drop back where the pages started changes nothing; a drop one gap along moves them.
+    #[test]
+    fn a_drop_where_the_pages_already_are_changes_nothing() {
+        assert!(reorder_changes_nothing(&[2], 2, false), "one page dropped on its own gap");
+        assert!(reorder_changes_nothing(&[2, 3, 4], 2, false), "a run dropped on the gap before itself");
+        assert!(!reorder_changes_nothing(&[2, 3, 4], 3, false), "a run dropped one gap along moves");
+        assert!(!reorder_changes_nothing(&[2, 4], 2, false), "a run with a gap in it is not one run");
+        assert!(reorder_changes_nothing(&[2, 3], 7, true), "a copy never moves the original, wherever it lands");
+    }
+}
+
+#[cfg(test)]
 mod tests {
     use crate::PdfCraftApp;
     use craft::platform::clipboard::{Clipboard, Flavor, MemoryClipboard};
     use craft::ui::notices::PostedNotice;
+
+    /// Copying a page from the panel and pasting it puts the copy directly after the original, leaves the selection
+    /// on the copy, and marks the document changed.
+    #[test]
+    fn a_pasted_page_lands_after_the_original() -> Result<(), Box<dyn std::error::Error>> {
+        let ctx = egui::Context::default();
+        let mut app = PdfCraftApp::for_unit_tests();
+        app.set_option(&ctx, "language", "en")?;
+        app.clipboard = Clipboard::new(MemoryClipboard::default());
+        let bytes = app.session.create_blank(300.0, 500.0, 3)?;
+        app.open_bytes(&ctx, "source.pdf", None, (*bytes).clone())?;
+        app.views[0].select_pages(&[1]);
+        assert!(app.execute(&ctx, "page.copy"));
+        let before = app.session.get(app.views[0].id).ok_or("missing document")?.edit_generation();
+        assert!(app.execute(&ctx, "page.paste"));
+        let doc = app.session.get(app.views[0].id).ok_or("missing document")?;
+        assert_eq!(doc.info.pages.len(), 4, "the pasted page is added to the document");
+        assert_ne!(doc.edit_generation(), before, "the document is marked changed");
+        drop(doc);
+        let targets: Vec<usize> = app.views[0].target_pages().into_iter().collect();
+        assert_eq!(targets, vec![2], "the selection is on the copy, directly after the original");
+        Ok(())
+    }
 
     #[test]
     fn copied_page_creates_new_pdf_from_clipboard() -> Result<(), Box<dyn std::error::Error>> {
