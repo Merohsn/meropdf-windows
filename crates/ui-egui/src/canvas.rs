@@ -439,6 +439,9 @@ pub struct PageSession {
     /// The rectangle being dragged on a page by Snapshot, Crop, Redact or a signature area: the page tools are built
     /// each pass, so the drag lives here from its press to its release.
     pub(crate) box_drag: PageBoxDrag,
+    /// The gesture on the kept Snapshot area (a grip resizing it, or its middle moving it): for the same reason, it
+    /// lives here from the press to the release rather than in the tool.
+    pub(crate) area_gesture: Option<crate::canvas::zoom_snap::AreaGesture>,
     /// The Hand tool and Marquee Zoom's Zoom tool: each keeps its gesture (the press, the last
     /// point, a flick's glide) from pass to pass, so the page tool lends them rather than building them.
     pub(crate) hand: craft::ui::canvas::HandTool,
@@ -514,6 +517,7 @@ impl PageSession {
             fill_selection: Default::default(),
             signature_drag: Default::default(),
             box_drag: PageBoxDrag::default(),
+            area_gesture: None,
             hand: craft::ui::canvas::HandTool::new(Default::default()),
             marquee_zoom: craft::ui::canvas::ZoomTool::new(Default::default()),
             mark_gesture: Default::default(),
