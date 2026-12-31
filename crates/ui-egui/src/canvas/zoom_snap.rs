@@ -320,6 +320,13 @@ impl PdfCraftApp {
         }
     }
 
+    /// The pixel size of the last picture the Snapshot tool or the whole-page command copied. A harness hook; the app
+    /// itself never calls it.
+    #[doc(hidden)]
+    pub fn shot_last_snapshot(&self) -> Option<(u32, u32)> {
+        self.last_snapshot.as_ref().map(|(w, h, _)| (*w, *h))
+    }
+
     /// The kept Snapshot area on the shown document and the pixel size a copy of it makes, so a harness can say what a
     /// drag left behind. A harness hook; the app itself never calls it.
     #[doc(hidden)]
