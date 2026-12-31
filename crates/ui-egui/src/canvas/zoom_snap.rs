@@ -167,55 +167,55 @@ impl<'a> SnapshotTool<'a> {
         Some((xf, page, screen))
     }
 
-    /// The area the last release made, once.
-    pub(crate) fn take_result(&mut self) -> Option<(usize, [f32; 4])> {
-        self.done.take()
-    }
-}
-
-impl CanvasTool for SnapshotTool<'_> {
-    fn press(&mut self, pointer: &ToolPointer, _cx: &mut ToolContext<'_>) -> ToolAction {
-        // A press on one of the kept area's grips resizes that area, a press inside it moves it, and a press
-        // anywhere else starts a new one.
-        if let Some((_, page, screen)) = self.area_screen() {
-            if let Some(grip) = grip_at(screen, pointer.pos) {
-                *self.gesture = Some(AreaGesture::Resize { grip, page, start: screen });
-                return ToolAction::Claimed;
-            }
-            if screen.contains(pointer.pos) {
-                *self.gesture = Some(AreaGesture::Move { page, start: screen, from: pointer.pos });
-                return ToolAction::Claimed;
-            }
-        }
+    /// The press that is not the kept area's starts a new rectangle on the page under the pointer.
+    fn start_rectangle(&mut self, pointer: &ToolPointer) -> ToolAction {
         match page_under(&self.placed, pointer.pos) {
             Some(placed) if self.drag.press(placed, pointer.pos) => ToolAction::Claimed,
             _ => ToolAction::Ignored,
         }
     }
 
-    fn drag(&mut self, pointer: &ToolPointer, _cx: &mut ToolContext<'_>) {
+    /// The press at `pos`: a grip resizes the kept area, a press inside it moves it, and a press anywhere else
+    /// starts a new rectangle. Says whether the press was the area's.
+    fn press_at(&mut self, pos: Pos2) -> bool {
+        if let Some((_, page, screen)) = self.area_screen() {
+            if let Some(grip) = grip_at(screen, pos) {
+                *self.gesture = Some(AreaGesture::Resize { grip, page, start: screen });
+                return true;
+            }
+            if screen.contains(pos) {
+                *self.gesture = Some(AreaGesture::Move { page, start: screen, from: pos });
+                return true;
+            }
+        }
+        false
+    }
+
+    /// The pointer at `pos` while the button is down: the area follows the gesture, or the new rectangle follows the
+    /// pointer.
+    fn drag_to(&mut self, pos: Pos2) {
         match *self.gesture {
             Some(AreaGesture::Resize { grip, page, start }) => {
                 let Some((xf, _, _)) = self.area_screen() else { return };
                 // The area stays on its page: a grip dragged past the paper stops at its edge.
-                let r = resized(grip, start, pointer.pos, xf.rect);
+                let r = resized(grip, start, pos, xf.rect);
                 let (a, b) = (xf.screen_to_view(r.left_top()), xf.screen_to_view(r.right_bottom()));
                 *self.area = Some((page, [a.0.min(b.0), a.1.min(b.1), a.0.max(b.0), a.1.max(b.1)]));
             }
             Some(AreaGesture::Move { page, start, from }) => {
                 let Some((xf, _, _)) = self.area_screen() else { return };
                 // The area keeps its size and stays on its page, so a move past the paper stops at its edge.
-                let r = moved(start, pointer.pos - from, xf.rect);
+                let r = moved(start, pos - from, xf.rect);
                 let (a, b) = (xf.screen_to_view(r.left_top()), xf.screen_to_view(r.right_bottom()));
                 *self.area = Some((page, [a.0.min(b.0), a.1.min(b.1), a.0.max(b.0), a.1.max(b.1)]));
             }
-            None => self.drag.drag(pointer.pos),
+            None => self.drag.drag(pos),
         }
     }
 
-    fn release(&mut self, pointer: &ToolPointer, _cx: &mut ToolContext<'_>) {
-        // A grip let go copies the area at the size it was dragged to.
-        // A grip let go, or a moved area left, copies the area at the size and place it was left in.
+    /// The button let go at `pos`: a grip or a move copies the area where it was left, and a rectangle drag reports
+    /// the rectangle it drew.
+    fn release_at(&mut self, pos: Pos2) {
         if let Some(gesture) = self.gesture.take() {
             let page = match gesture {
                 AreaGesture::Resize { page, .. } | AreaGesture::Move { page, .. } => page,
@@ -225,7 +225,7 @@ impl CanvasTool for SnapshotTool<'_> {
             }
             return;
         }
-        self.drag.drag(pointer.pos);
+        self.drag.drag(pos);
         let Some(scale) = self.drag.current().and_then(|(bounds, _)| self.placed.iter().find(|p| p.rect == bounds)).map(|p| p.scale as f32) else {
             self.drag.cancel();
             return;
@@ -236,6 +236,25 @@ impl CanvasTool for SnapshotTool<'_> {
         let xf = PageXform::of(placed, self.rotation, size);
         let (a, b) = (xf.screen_to_view(rect.left_top()), xf.screen_to_view(rect.right_bottom()));
         self.done = Some((page, [a.0.min(b.0), a.1.min(b.1), a.0.max(b.0), a.1.max(b.1)]));
+    }
+
+    /// The area the last release made, once.
+    pub(crate) fn take_result(&mut self) -> Option<(usize, [f32; 4])> {
+        self.done.take()
+    }
+}
+
+impl CanvasTool for SnapshotTool<'_> {
+    fn press(&mut self, pointer: &ToolPointer, _cx: &mut ToolContext<'_>) -> ToolAction {
+        if self.press_at(pointer.pos) { ToolAction::Claimed } else { self.start_rectangle(pointer) }
+    }
+
+    fn drag(&mut self, pointer: &ToolPointer, _cx: &mut ToolContext<'_>) {
+        self.drag_to(pointer.pos);
+    }
+
+    fn release(&mut self, pointer: &ToolPointer, _cx: &mut ToolContext<'_>) {
+        self.release_at(pointer.pos);
     }
 
     fn cancel(&mut self, _reason: CancelReason, _cx: &mut ToolContext<'_>) {
@@ -623,6 +642,43 @@ mod grip_tests {
         assert_eq!(grip_at(area, pos2(101.0, 99.0)), Some(Grip::Nw), "a press at a corner takes it");
         assert_eq!(grip_at(area, pos2(200.0, 101.0)), Some(Grip::N), "a press at an edge midpoint takes it");
         assert_eq!(grip_at(area, pos2(200.0, 150.0)), None, "a press in the middle of the area takes no grip");
+    }
+
+    /// A press on a grip, a drag and a release, each on the tool instance its own pass builds, resize the kept area
+    /// and copy the new rectangle. This is the bug the app shipped: the gesture and the area were kept in the tool, so
+    /// the release read the rectangle from before the drag.
+    #[test]
+    fn a_grip_drag_across_passes_resizes_and_copies_the_area() {
+        use craft::pages::ui::PlacedPage;
+        let placed = [PlacedPage::new(0, Rect::from_min_max(pos2(100.0, 50.0), pos2(712.0, 842.0)), 1.0, (0.0, 792.0))];
+        let size = |_: usize| (612.0, 792.0);
+        let mut drag = PageBoxDrag::default();
+        let mut area: Option<(usize, [f32; 4])> = Some((0, [100.0, 100.0, 340.0, 180.0]));
+        let mut gesture: Option<AreaGesture> = None;
+        // The south-east grip of that area, on screen, and a point further out.
+        let grip = pos2(440.0, 230.0);
+        let out = pos2(500.0, 280.0);
+
+        let claimed = {
+            let mut tool = SnapshotTool::new(&mut drag, &placed, 0, size, &mut area, &mut gesture);
+            tool.press_at(grip)
+        };
+        assert!(claimed, "a press on the south-east grip belongs to the kept area");
+        assert!(matches!(gesture, Some(AreaGesture::Resize { grip: Grip::Se, .. })), "and it takes that grip");
+        {
+            let mut tool = SnapshotTool::new(&mut drag, &placed, 0, size, &mut area, &mut gesture);
+            tool.drag_to(out);
+        }
+        let dragged = area.expect("the area is still there");
+        assert_eq!((dragged.1[0], dragged.1[1]), (100.0, 100.0), "the corner opposite the grip stays put");
+        assert!(dragged.1[2] > 340.0 && dragged.1[3] > 180.0, "the dragged corner follows the pointer out: {dragged:?}");
+        let result = {
+            let mut tool = SnapshotTool::new(&mut drag, &placed, 0, size, &mut area, &mut gesture);
+            tool.release_at(out);
+            tool.take_result()
+        };
+        assert_eq!(result, Some(dragged), "the release copies the rectangle the drag left, not the one before it");
+        assert!(gesture.is_none(), "and the gesture is finished");
     }
 
     /// A grip dragged onto its opposite side stops at the minimum size instead of collapsing the area.
