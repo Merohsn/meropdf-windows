@@ -167,6 +167,9 @@ fn main() -> Result<(), String> {
                 Err(e) => eprintln!("shot: capture {rect:?} failed: {e}"),
             }
         }
+        if let Some((w, h)) = app.shot_last_snapshot() {
+            eprintln!("shot: last snapshot {w}x{h}");
+        }
         if let Some(unit) = &units {
             app.shot_set_units(unit);
         }
