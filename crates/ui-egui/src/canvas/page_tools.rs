@@ -433,8 +433,7 @@ pub(crate) fn page_tool<'a>(
         QuickTool::Snapshot => {
             // The kept area comes in with the tool so its grips resize it: a drag on a grip copies again at the
             // size it was dragged to.
-            let kept = session.area_pick;
-            Arm::Snapshot(SnapshotTool::new(&mut session.box_drag, cx.pages, cx.rotation, size, kept, &mut session.area_gesture))
+            Arm::Snapshot(SnapshotTool::new(&mut session.box_drag, cx.pages, cx.rotation, size, &mut session.area_pick, &mut session.area_gesture))
         }
     };
     PageTool {
