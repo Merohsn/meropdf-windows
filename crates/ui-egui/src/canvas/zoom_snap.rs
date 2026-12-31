@@ -320,6 +320,16 @@ impl PdfCraftApp {
         }
     }
 
+    /// The kept Snapshot area on the shown document and the pixel size a copy of it makes, so a harness can say what a
+    /// drag left behind. A harness hook; the app itself never calls it.
+    #[doc(hidden)]
+    pub fn shot_kept_area(&self, ctx: &egui::Context) -> Option<(usize, [f32; 4], (u32, u32))> {
+        let index = self.active?;
+        let (page, rect) = self.views.get(index)?.session.area_pick?;
+        let (w, h, _) = self.render_area(ctx, index, page, rect).ok()?;
+        Some((page, rect, (w, h)))
+    }
+
     /// Render `rect` (page view points) of `page` as a Snapshot would and report its pixel size, so a check can
     /// compare two areas without the clipboard. A harness hook; the app itself never calls it.
     #[doc(hidden)]
