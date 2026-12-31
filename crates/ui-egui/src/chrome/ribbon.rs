@@ -48,6 +48,8 @@ pub(crate) static TABS: &[Tab] = &[
                     Item { id: "edit.copy", icon: "copy", small: false, menu: &[] },
                     Item { id: "page.paste", icon: "clipboard-paste", small: false, menu: &[] },
                     Item { id: "edit.snapshot", icon: "camera", small: false, menu: &[] },
+                    // One click copies the page whole, beside the Snapshot tool that copies a dragged area.
+                    Item { id: "edit.snapshot_page", icon: "camera", small: false, menu: &[] },
                     Item { id: "page.cut", icon: "scissors", small: true, menu: &[] },
                 ],
             },
@@ -624,6 +626,7 @@ fn plain_label(id: &str) -> Option<&'static str> {
         "view.side_panel" => Some("Side panel"),
         "view.tools_pane" => Some("Tools panel"),
         "view.theme" => Some("Theme"),
+        "edit.snapshot_page" => Some("Snapshot page"),
         _ => None,
     }
 }
