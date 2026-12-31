@@ -131,7 +131,11 @@ fn main() -> Result<(), String> {
             None => file = Some(a),
         }
     }
+    // The context, kept so a check can ask the app about the kept area after the drags have run.
+    let shot_ctx: std::sync::Arc<std::sync::Mutex<Option<egui::Context>>> = Default::default();
+    let ctx_slot = shot_ctx.clone();
     let mut harness = Harness::builder().with_size(size).with_pixels_per_point(scale).build_eframe(move |cc| {
+        *ctx_slot.lock().expect("the context slot") = Some(cc.egui_ctx.clone());
         let mut app = PdfCraftApp::new(&cc.egui_ctx);
         if ocr_verify {
             if let Err(e) = load_ocr_verify(&mut app) {
@@ -217,6 +221,13 @@ fn main() -> Result<(), String> {
     while settle_start.elapsed() < Duration::from_millis(settle) {
         harness.run_steps(2);
         std::thread::sleep(Duration::from_millis(30));
+    }
+    // What the Snapshot tool kept once the drags ran, and the pixels a copy of it makes: a grip drag either resized
+    // the kept area or it did not, and this says which.
+    if let Some(ctx) = shot_ctx.lock().expect("the context slot").clone()
+        && let Some((page, rect, (w, h))) = harness.state().shot_kept_area(&ctx)
+    {
+        eprintln!("shot: kept area page {page} {rect:?} -> {w}x{h}");
     }
     let mut image = harness.render()?;
     if let Some(w) = width.filter(|w| *w < image.width()) {
