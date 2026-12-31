@@ -133,8 +133,9 @@ pub(crate) struct SnapshotTool<'a> {
     rotation: u16,
     /// The session's drag, kept from the press to the release.
     drag: &'a mut PageBoxDrag,
-    /// The area the last copy kept, whose grips resize it: the page and the rectangle in page view points.
-    area: Option<(usize, [f32; 4])>,
+    /// The area the last copy kept, whose grips resize it: the page and the rectangle in page view points. It is the
+    /// session's own, so a drag that resizes it leaves the new rectangle where the release reads it.
+    area: &'a mut Option<(usize, [f32; 4])>,
     /// The gesture in flight on the kept area: a grip resizing it, or its middle moving it. It lives on the session
     /// (the tool is built each pass), so the drag that follows a press finds it again.
     gesture: &'a mut Option<AreaGesture>,
@@ -149,7 +150,7 @@ impl<'a> SnapshotTool<'a> {
         placed: &[PlacedPage],
         rotation: u16,
         page_size_of: impl Fn(usize) -> (f32, f32),
-        area: Option<(usize, [f32; 4])>,
+        area: &'a mut Option<(usize, [f32; 4])>,
         gesture: &'a mut Option<AreaGesture>,
     ) -> Self {
         let sizes = placed.iter().map(|p| (p.page, page_size_of(p.page))).collect();
@@ -158,7 +159,7 @@ impl<'a> SnapshotTool<'a> {
 
     /// The kept area's page transform, its page and its rectangle on screen.
     fn area_screen(&self) -> Option<(PageXform, usize, Rect)> {
-        let (page, rect) = self.area?;
+        let (page, rect) = (*self.area)?;
         let placed = self.placed.iter().find(|p| p.page == page)?;
         let size = self.sizes.iter().find(|(p, _)| *p == page).map(|(_, s)| *s)?;
         let xf = PageXform::of(placed, self.rotation, size);
@@ -199,14 +200,14 @@ impl CanvasTool for SnapshotTool<'_> {
                 // The area stays on its page: a grip dragged past the paper stops at its edge.
                 let r = resized(grip, start, pointer.pos, xf.rect);
                 let (a, b) = (xf.screen_to_view(r.left_top()), xf.screen_to_view(r.right_bottom()));
-                self.area = Some((page, [a.0.min(b.0), a.1.min(b.1), a.0.max(b.0), a.1.max(b.1)]));
+                *self.area = Some((page, [a.0.min(b.0), a.1.min(b.1), a.0.max(b.0), a.1.max(b.1)]));
             }
             Some(AreaGesture::Move { page, start, from }) => {
                 let Some((xf, _, _)) = self.area_screen() else { return };
                 // The area keeps its size and stays on its page, so a move past the paper stops at its edge.
                 let r = moved(start, pointer.pos - from, xf.rect);
                 let (a, b) = (xf.screen_to_view(r.left_top()), xf.screen_to_view(r.right_bottom()));
-                self.area = Some((page, [a.0.min(b.0), a.1.min(b.1), a.0.max(b.0), a.1.max(b.1)]));
+                *self.area = Some((page, [a.0.min(b.0), a.1.min(b.1), a.0.max(b.0), a.1.max(b.1)]));
             }
             None => self.drag.drag(pointer.pos),
         }
@@ -219,7 +220,7 @@ impl CanvasTool for SnapshotTool<'_> {
             let page = match gesture {
                 AreaGesture::Resize { page, .. } | AreaGesture::Move { page, .. } => page,
             };
-            if let Some((_, rect)) = self.area {
+            if let Some((_, rect)) = *self.area {
                 self.done = Some((page, rect));
             }
             return;
