@@ -40,6 +40,19 @@ pub enum Grip {
     W,
 }
 
+/// A gesture on the kept Snapshot area. The page tools are built each pass, so the gesture lives on the session
+/// from its press to its release, as the rectangle drag does.
+#[derive(Clone, Copy, Debug)]
+pub(crate) enum AreaGesture {
+    /// A grip taken: which one, its page, and the screen rectangle the area had at the press.
+    Resize { grip: Grip, page: usize, start: Rect },
+    /// The middle of the area pressed: its page, the screen rectangle at the press, and where the pointer pressed.
+    Move { page: usize, start: Rect, from: Pos2 },
+}
+
+/// The smallest the kept area can be dragged to, in screen points: a grip stops here instead of collapsing it.
+const MIN_AREA: f32 = 8.0;
+
 /// The side of a grip's square, in screen points.
 const GRIP: f32 = 9.0;
 /// How near a press has to land to take a grip.
@@ -73,6 +86,19 @@ fn resized(grip: Grip, start: Rect, at: Pos2, bounds: Rect) -> Rect {
         Grip::S => r.max.y = at.y,
         Grip::Sw => (r.min.x, r.max.y) = (at.x, at.y),
         Grip::W => r.min.x = at.x,
+    }
+    // A grip stops at the minimum size instead of collapsing the area or turning it inside out.
+    if r.width() < MIN_AREA {
+        match grip {
+            Grip::W | Grip::Nw | Grip::Sw => r.min.x = r.max.x - MIN_AREA,
+            _ => r.max.x = r.min.x + MIN_AREA,
+        }
+    }
+    if r.height() < MIN_AREA {
+        match grip {
+            Grip::N | Grip::Nw | Grip::Ne => r.min.y = r.max.y - MIN_AREA,
+            _ => r.max.y = r.min.y + MIN_AREA,
+        }
     }
     Rect::from_two_pos(r.min, r.max).intersect(bounds)
 }
@@ -109,10 +135,9 @@ pub(crate) struct SnapshotTool<'a> {
     drag: &'a mut PageBoxDrag,
     /// The area the last copy kept, whose grips resize it: the page and the rectangle in page view points.
     area: Option<(usize, [f32; 4])>,
-    /// The grip a press took: which one, its page, and the screen rectangle the area had at the press.
-    grip: Option<(Grip, usize, Rect)>,
-    /// A move in flight: the page, the screen rectangle at the press, and where the pointer pressed.
-    moving: Option<(usize, Rect, Pos2)>,
+    /// The gesture in flight on the kept area: a grip resizing it, or its middle moving it. It lives on the session
+    /// (the tool is built each pass), so the drag that follows a press finds it again.
+    gesture: &'a mut Option<AreaGesture>,
     done: Option<(usize, [f32; 4])>,
 }
 
@@ -125,9 +150,10 @@ impl<'a> SnapshotTool<'a> {
         rotation: u16,
         page_size_of: impl Fn(usize) -> (f32, f32),
         area: Option<(usize, [f32; 4])>,
+        gesture: &'a mut Option<AreaGesture>,
     ) -> Self {
         let sizes = placed.iter().map(|p| (p.page, page_size_of(p.page))).collect();
-        Self { placed: placed.to_vec(), sizes, rotation, drag, area, grip: None, moving: None, done: None }
+        Self { placed: placed.to_vec(), sizes, rotation, drag, area, gesture, done: None }
     }
 
     /// The kept area's page transform, its page and its rectangle on screen.
@@ -152,11 +178,11 @@ impl CanvasTool for SnapshotTool<'_> {
         // anywhere else starts a new one.
         if let Some((_, page, screen)) = self.area_screen() {
             if let Some(grip) = grip_at(screen, pointer.pos) {
-                self.grip = Some((grip, page, screen));
+                *self.gesture = Some(AreaGesture::Resize { grip, page, start: screen });
                 return ToolAction::Claimed;
             }
             if screen.contains(pointer.pos) {
-                self.moving = Some((page, screen, pointer.pos));
+                *self.gesture = Some(AreaGesture::Move { page, start: screen, from: pointer.pos });
                 return ToolAction::Claimed;
             }
         }
@@ -167,35 +193,32 @@ impl CanvasTool for SnapshotTool<'_> {
     }
 
     fn drag(&mut self, pointer: &ToolPointer, _cx: &mut ToolContext<'_>) {
-        if let Some((grip, page, start)) = self.grip {
-            let Some((xf, _, _)) = self.area_screen() else { return };
-            // The area stays on its page: a grip dragged past the paper stops at its edge.
-            let r = resized(grip, start, pointer.pos, xf.rect);
-            let (a, b) = (xf.screen_to_view(r.left_top()), xf.screen_to_view(r.right_bottom()));
-            self.area = Some((page, [a.0.min(b.0), a.1.min(b.1), a.0.max(b.0), a.1.max(b.1)]));
-            return;
+        match *self.gesture {
+            Some(AreaGesture::Resize { grip, page, start }) => {
+                let Some((xf, _, _)) = self.area_screen() else { return };
+                // The area stays on its page: a grip dragged past the paper stops at its edge.
+                let r = resized(grip, start, pointer.pos, xf.rect);
+                let (a, b) = (xf.screen_to_view(r.left_top()), xf.screen_to_view(r.right_bottom()));
+                self.area = Some((page, [a.0.min(b.0), a.1.min(b.1), a.0.max(b.0), a.1.max(b.1)]));
+            }
+            Some(AreaGesture::Move { page, start, from }) => {
+                let Some((xf, _, _)) = self.area_screen() else { return };
+                // The area keeps its size and stays on its page, so a move past the paper stops at its edge.
+                let r = moved(start, pointer.pos - from, xf.rect);
+                let (a, b) = (xf.screen_to_view(r.left_top()), xf.screen_to_view(r.right_bottom()));
+                self.area = Some((page, [a.0.min(b.0), a.1.min(b.1), a.0.max(b.0), a.1.max(b.1)]));
+            }
+            None => self.drag.drag(pointer.pos),
         }
-        if let Some((page, start, from)) = self.moving {
-            let Some((xf, _, _)) = self.area_screen() else { return };
-            // The area keeps its size and stays on its page, so a move past the paper stops at its edge.
-            let r = moved(start, pointer.pos - from, xf.rect);
-            let (a, b) = (xf.screen_to_view(r.left_top()), xf.screen_to_view(r.right_bottom()));
-            self.area = Some((page, [a.0.min(b.0), a.1.min(b.1), a.0.max(b.0), a.1.max(b.1)]));
-            return;
-        }
-        self.drag.drag(pointer.pos);
     }
 
     fn release(&mut self, pointer: &ToolPointer, _cx: &mut ToolContext<'_>) {
         // A grip let go copies the area at the size it was dragged to.
-        if let Some((_, page, _)) = self.grip.take() {
-            if let Some((_, rect)) = self.area {
-                self.done = Some((page, rect));
-            }
-            return;
-        }
-        // A moved area is copied where it was left, at the size it kept.
-        if let Some((page, _, _)) = self.moving.take() {
+        // A grip let go, or a moved area left, copies the area at the size and place it was left in.
+        if let Some(gesture) = self.gesture.take() {
+            let page = match gesture {
+                AreaGesture::Resize { page, .. } | AreaGesture::Move { page, .. } => page,
+            };
             if let Some((_, rect)) = self.area {
                 self.done = Some((page, rect));
             }
@@ -215,7 +238,7 @@ impl CanvasTool for SnapshotTool<'_> {
     }
 
     fn cancel(&mut self, _reason: CancelReason, _cx: &mut ToolContext<'_>) {
-        self.moving = None;
+        *self.gesture = None;
         self.drag.cancel();
     }
 
@@ -554,6 +577,19 @@ mod grip_tests {
         assert_eq!(grip_at(area, pos2(101.0, 99.0)), Some(Grip::Nw), "a press at a corner takes it");
         assert_eq!(grip_at(area, pos2(200.0, 101.0)), Some(Grip::N), "a press at an edge midpoint takes it");
         assert_eq!(grip_at(area, pos2(200.0, 150.0)), None, "a press in the middle of the area takes no grip");
+    }
+
+    /// A grip dragged onto its opposite side stops at the minimum size instead of collapsing the area.
+    #[test]
+    fn a_grip_stops_at_the_minimum_size() {
+        let start = Rect::from_min_max(pos2(100.0, 100.0), pos2(300.0, 200.0));
+        let page = Rect::from_min_max(pos2(0.0, 0.0), pos2(595.0, 842.0));
+        let collapsed = resized(Grip::E, start, pos2(20.0, 150.0), page);
+        assert!((collapsed.width() - MIN_AREA).abs() < 0.01, "the east grip stops at the minimum width");
+        assert_eq!(collapsed.min, start.min, "and leaves the other side where it was");
+        let flattened = resized(Grip::S, start, pos2(200.0, 20.0), page);
+        assert!((flattened.height() - MIN_AREA).abs() < 0.01, "the south grip stops at the minimum height");
+        assert_eq!(flattened.min, start.min, "with the top where it was");
     }
 
     /// A press in the middle moves the area without changing its size, and the area stops at the paper's edge.
