@@ -167,6 +167,13 @@ jobs:
           & "target\release\examples\shot.exe" "shots/ribbon-snapshot.png" "crates/ui-egui/tests/data/form.pdf" --size 1400x900 --scale 1 --zoom 100 --snapshot --area "100,100,340,180" --capture "100,100,340,180" --capture "220,60,280,320"
           if ($LASTEXITCODE -ne 0) { throw "the snapshot shot failed, exit $LASTEXITCODE" }
 
+      # One click, the whole page: the command copies it and the log says how many pixels it made.
+      - name: Snapshot the whole page in one action
+        shell: pwsh
+        run: |
+          & "target\release\examples\shot.exe" "shots/snapshot-page.png" "crates/ui-egui/tests/data/form.pdf" --size 1400x900 --scale 1 --zoom 100 --run "edit.snapshot_page"
+          if ($LASTEXITCODE -ne 0) { throw "the whole-page snapshot failed, exit $LASTEXITCODE" }
+
       # A real pointer drag on a grip at 100%: press on the south-east grip, drag out, let go. The log says what area
       # and what pixel size it left; the picture shows the box at the size the drag made it.
       - name: Drag a grip at 100%
