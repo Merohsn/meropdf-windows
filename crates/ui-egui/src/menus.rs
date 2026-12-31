@@ -145,6 +145,7 @@ const EDIT: &[&str] = &[
     SEP,
     "edit.column_select",
     "edit.snapshot",
+    "edit.snapshot_page",
     SEP,
     "edit.attach",
     "form.clear",
