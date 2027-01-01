@@ -51,6 +51,7 @@ pub use content_ui::TextDraft;
 pub use create_ui::Clip;
 pub use sign_ui::{DigitalIdEntry, SignDraft, SignGraphic, SignStep};
 mod dialogs;
+mod drag_out;
 mod shown_boxes;
 pub use edit_text_ui::{CropMode, ImageSelection};
 mod editing;
