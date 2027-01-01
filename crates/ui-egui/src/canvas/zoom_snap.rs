@@ -653,7 +653,7 @@ mod grip_tests {
         let placed = [PlacedPage::new(
             0,
             Rect::from_min_max(pos2(100.0, 50.0), pos2(100.0 + 612.0 * scale, 50.0 + 792.0 * scale)),
-            scale,
+            scale as f64,
             (0.0, 792.0),
         )];
         let size = |_: usize| (612.0, 792.0);
