@@ -535,11 +535,11 @@ pub(crate) fn show(app: &mut PdfCraftApp, ui: &mut egui::Ui) {
         // The ribbon's own band, a tint of the window's accent rather than the plain surface, with a rule under it:
         // the colour carries the strip, its rules and its captions, and the buttons stay on their own surface.
         let accent = ui.visuals().selection.bg_fill;
-        let band = egui::Color32::from_rgba_unmultiplied(accent.r(), accent.g(), accent.b(), 22);
+        let band = egui::Color32::from_rgba_unmultiplied(accent.r(), accent.g(), accent.b(), 46);
         let area = ui.max_rect();
         let band_rect = egui::Rect::from_min_size(area.min, egui::vec2(area.width(), RIBBON));
         ui.painter().rect_filled(band_rect, 0.0, band);
-        ui.painter().hline(band_rect.x_range(), band_rect.bottom() - 0.5, egui::Stroke::new(1.0, egui::Color32::from_rgba_unmultiplied(accent.r(), accent.g(), accent.b(), 110)));
+        ui.painter().hline(band_rect.x_range(), band_rect.bottom() - 0.5, egui::Stroke::new(1.0, egui::Color32::from_rgba_unmultiplied(accent.r(), accent.g(), accent.b(), 150)));
         ui.allocate_ui_with_layout(
             egui::vec2(full.x, STRIP),
             egui::Layout::left_to_right(egui::Align::Center),
@@ -595,7 +595,7 @@ pub(crate) fn show(app: &mut PdfCraftApp, ui: &mut egui::Ui) {
                         let x = ui.cursor().min.x + SEPARATOR / 2.0;
                         let top = ui.max_rect().top() + 4.0;
                         let bottom = ui.max_rect().bottom() - 2.0;
-                        ui.painter().vline(x, top..=bottom, egui::Stroke::new(1.0, egui::Color32::from_rgba_unmultiplied(accent.r(), accent.g(), accent.b(), 80)));
+                        ui.painter().vline(x, top..=bottom, egui::Stroke::new(1.0, egui::Color32::from_rgba_unmultiplied(accent.r(), accent.g(), accent.b(), 120)));
                         ui.add_space(SEPARATOR);
                     }
                     if n < fit {
@@ -641,7 +641,7 @@ fn open_group(app: &mut PdfCraftApp, ui: &mut egui::Ui, group: &'static Group) {
                     tool_icon(app, ui, item);
                 }
             });
-            ui.label(egui::RichText::new(group.name).size(CAPTION_TEXT).color(mix(ui.visuals().weak_text_color(), ui.visuals().selection.bg_fill, 0.55)));
+            ui.label(egui::RichText::new(group.name).size(CAPTION_TEXT).color(mix(ui.visuals().weak_text_color(), ui.visuals().selection.bg_fill, 0.85)));
         });
         return;
     }
@@ -665,7 +665,7 @@ fn open_group(app: &mut PdfCraftApp, ui: &mut egui::Ui, group: &'static Group) {
             }
             small_column(app, ui, &run);
         });
-        ui.label(egui::RichText::new(group.name).size(CAPTION_TEXT).color(mix(ui.visuals().weak_text_color(), ui.visuals().selection.bg_fill, 0.55)));
+        ui.label(egui::RichText::new(group.name).size(CAPTION_TEXT).color(mix(ui.visuals().weak_text_color(), ui.visuals().selection.bg_fill, 0.85)));
     });
 }
 
