@@ -32,7 +32,7 @@ fn drag_left_the_window(ctx: &egui::Context, dragging: bool) -> bool {
     if !dragging || craft::ui::runtime::measure::active(ctx) {
         return false;
     }
-    ctx.input(|i| i.pointer.interact_pos()).is_some_and(|at| !ctx.screen_rect().expand(6.0).contains(at))
+    ctx.input(|i| i.pointer.interact_pos()).is_some_and(|at| !ctx.viewport_rect().expand(6.0).contains(at))
 }
 
 /// The page thumbnails. A click goes to the page; ⌘/Ctrl-click and ⇧-click pick several pages (the selection page
