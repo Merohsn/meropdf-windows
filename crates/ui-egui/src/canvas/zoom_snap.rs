@@ -648,17 +648,22 @@ mod grip_tests {
     /// A press on a grip, a drag and a release, each on the tool instance its own pass builds, resize the kept area
     /// and copy the new rectangle. This is the bug the app shipped: the gesture and the area were kept in the tool, so
     /// the release read the rectangle from before the drag.
-    #[test]
-    fn a_grip_drag_across_passes_resizes_and_copies_the_area() {
+    fn grip_drag_across_passes(scale: f32) {
         use craft::pages::ui::PlacedPage;
-        let placed = [PlacedPage::new(0, Rect::from_min_max(pos2(100.0, 50.0), pos2(712.0, 842.0)), 1.0, (0.0, 792.0))];
+        let placed = [PlacedPage::new(
+            0,
+            Rect::from_min_max(pos2(100.0, 50.0), pos2(100.0 + 612.0 * scale, 50.0 + 792.0 * scale)),
+            scale,
+            (0.0, 792.0),
+        )];
         let size = |_: usize| (612.0, 792.0);
         let mut drag = PageBoxDrag::default();
         let mut area: Option<(usize, [f32; 4])> = Some((0, [100.0, 100.0, 340.0, 180.0]));
         let mut gesture: Option<AreaGesture> = None;
-        // The south-east grip of that area, on screen, and a point further out.
-        let grip = pos2(440.0, 230.0);
-        let out = pos2(500.0, 280.0);
+        // The south-east grip of that area, on screen, and a point further out, at this zoom.
+        let on_screen = |x: f32, y: f32| pos2(100.0 + x * scale, 50.0 + y * scale);
+        let grip = on_screen(340.0, 180.0);
+        let out = on_screen(400.0, 230.0);
 
         let claimed = {
             let mut tool = SnapshotTool::new(&mut drag, &placed, 0, size, &mut area, &mut gesture);
@@ -682,6 +687,17 @@ mod grip_tests {
         };
         assert_eq!(result, Some(dragged), "the release copies the rectangle the drag left, not the one before it");
         assert!(gesture.is_none(), "and the gesture is finished");
+    }
+
+    #[test]
+    fn a_grip_drag_across_passes_resizes_and_copies_the_area() {
+        grip_drag_across_passes(1.0);
+    }
+
+    /// The same walk at 200%: the pointer arrives in screen points and has to come back to page points at any zoom.
+    #[test]
+    fn a_grip_drag_at_two_hundred_percent_resizes_and_copies_the_area() {
+        grip_drag_across_passes(2.0);
     }
 
     /// A grip dragged onto its opposite side stops at the minimum size instead of collapsing the area.
