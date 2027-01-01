@@ -671,7 +671,9 @@ mod grip_tests {
             tool.drag_to(out);
         }
         let dragged = area.expect("the area is still there");
-        assert_eq!((dragged.1[0], dragged.1[1]), (100.0, 100.0), "the corner opposite the grip stays put");
+        // Screen and page points round-trip through a scale, so the untouched corner comes back a hair off.
+        let near = |a: f32, b: f32| (a - b).abs() < 0.01;
+        assert!(near(dragged.1[0], 100.0) && near(dragged.1[1], 100.0), "the corner opposite the grip stays put: {dragged:?}");
         assert!(dragged.1[2] > 340.0 && dragged.1[3] > 180.0, "the dragged corner follows the pointer out: {dragged:?}");
         let result = {
             let mut tool = SnapshotTool::new(&mut drag, &placed, 0, size, &mut area, &mut gesture);
