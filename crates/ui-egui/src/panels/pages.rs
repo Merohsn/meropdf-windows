@@ -98,11 +98,11 @@ pub(super) fn body(app: &mut PdfCraftApp, ui: &mut egui::Ui) -> PanelResult {
         if let Some(page) = page {
             match app.session.extract(id, &[page]) {
                 Ok(bytes) => {
-                    let path = crate::drag_out::page_file(&crate::drag_out::document_stem(&doc.name), page);
+                    let path = pdfcraft_dragout::page_file(&pdfcraft_dragout::document_stem(&doc.name), page);
                     let written = path.parent().map_or(true, |dir| std::fs::create_dir_all(dir).is_ok())
                         && std::fs::write(&path, bytes.as_slice()).is_ok();
                     if written {
-                        if let Err(err) = crate::drag_out::drag_file(&path) {
+                        if let Err(err) = pdfcraft_dragout::drag_file(&path) {
                             log::warn!("the page was not handed over: {err}");
                         }
                     } else {
