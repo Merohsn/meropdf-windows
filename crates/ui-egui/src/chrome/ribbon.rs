@@ -467,7 +467,9 @@ fn column_width(ui: &egui::Ui, run: &[&Item]) -> f32 {
 /// buttons: a group whose labels are long is wider than its columns.
 fn natural_width(ui: &egui::Ui, group: &Group) -> f32 {
     if group.icon_only {
-        return group.items.len() as f32 * ICON + GROUP_PAD;
+        // A tool with variants carries its triangle beside the icon.
+        let triangles = group.items.iter().filter(|item| !item.menu.is_empty()).count() as f32;
+        return group.items.len() as f32 * ICON + triangles * 9.0 + GROUP_PAD;
     }
     let mut columns = 0.0;
     let mut run: Vec<&Item> = Vec::new();
@@ -699,7 +701,13 @@ fn tool_icon(app: &mut PdfCraftApp, ui: &mut egui::Ui, item: &'static Item) {
         return;
     }
     let label = item_label(item);
-    let opener = IconButton::new(icon).label(label.clone()).show(ui).response().clone();
+    // The icon runs the tool; the triangle beside it opens the picker of its variants.
+    IconButton::command(icon, CommandRef::new(item.id)).show(ui);
+    let opener = ui.add(
+        egui::Button::new(egui::RichText::new("\u{25be}").size(7.0))
+            .frame(false)
+            .min_size(egui::vec2(9.0, 9.0)),
+    );
     let mut ids: Vec<&'static str> = vec![item.id];
     ids.extend(item.menu.iter().copied());
     let entries: Vec<Entry<usize>> = ids
