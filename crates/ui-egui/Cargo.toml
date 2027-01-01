@@ -125,3 +125,20 @@ xattr = "1.6"
 # `Updater::ready_for_tests` (through the facade): an updater whose update has installed, for the
 # Restart to Update screen tests.
 craft-update = { workspace = true, features = ["screen-testing"] }
+
+[target.'cfg(windows)'.dependencies]
+# Dragging a page out of the window hands the other application a one-page PDF, through an OLE drop source
+# (`drag_out.rs`): `DoDragDrop` with a `CF_HDROP` file. The `windows` crate is already in the tree through egui's
+# accesskit, rfd and arboard, so this adds no new download; `windows-core` is named because `#[implement]` writes
+# paths to it.
+windows-core = "0.62"
+windows = { version = "0.62", features = [
+  "Win32_Foundation",
+  "Win32_Graphics_Gdi",
+  "Win32_System_Com",
+  "Win32_System_Com_StructuredStorage",
+  "Win32_System_Memory",
+  "Win32_System_Ole",
+  "Win32_System_SystemServices",
+  "Win32_UI_Shell",
+] }
