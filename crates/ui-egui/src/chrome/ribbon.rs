@@ -32,14 +32,30 @@ pub(crate) static TABS: &[Tab] = &[
     Tab {
         name: "Home",
         groups: &[
+            // The editing row he sent, as its own group before Clipboard and View: the same commands the tool rail
+            // carries, so the ribbon and the rail can never disagree. Each tool with a triangle opens its picker.
             Group {
                 name: "Tools",
                 items: &[
-                    Item { id: "view.hand_tool", icon: "hand", small: false, menu: &[] },
                     Item { id: "view.select_tool", icon: "mouse_pointer_2", small: false, menu: &[] },
-                    Item { id: "view.palette", icon: "list", small: false, menu: &[] },
+                    Item { id: "view.hand_tool", icon: "hand", small: false, menu: &[] },
+                    Item { id: "page.crop", icon: "crop", small: false, menu: &[] },
+                    Item { id: "edit.undo", icon: "undo", small: true, menu: &[] },
+                    Item { id: "edit.redo", icon: "redo", small: true, menu: &[] },
+                    Item { id: "edit.edit_text", icon: "text-cursor-input", small: true, menu: &[] },
+                    // Markup: the text marks, the freehand marks, the shapes and the notes, each with its own picker.
+                    Item {
+                        id: "comment.highlight",
+                        icon: "highlighter",
+                        small: false,
+                        menu: &["comment.underline", "comment.strikeout", "comment.squiggly"],
+                    },
+                    Item { id: "comment.ink", icon: "pencil", small: false, menu: &["comment.freehand_highlight"] },
+                    Item { id: "comment.square", icon: "square", small: false, menu: &["comment.circle", "comment.line", "comment.arrow"] },
+                    Item { id: "comment.note", icon: "sticky-note", small: false, menu: &["comment.freetext"] },
+                    Item { id: "app.preferences", icon: "settings", small: true, menu: &[] },
+                    Item { id: "view.palette", icon: "list", small: true, menu: &[] },
                     Item { id: "edit.find", icon: "search", small: true, menu: &[] },
-                    Item { id: "edit.advanced_search", icon: "file-search", small: true, menu: &[] },
                 ],
             },
             Group {
@@ -632,7 +648,7 @@ fn large_button(app: &mut PdfCraftApp, ui: &mut egui::Ui, item: &'static Item) {
 /// A button named for its command, opening the rest of the item's commands under itself: the
 /// reference's Watermarks, which opens Add, Update and Remove.
 fn menu_button(app: &mut PdfCraftApp, ui: &mut egui::Ui, item: &'static Item, arrangement: Arrangement) {
-    let label = command_label(item.id);
+    let label = item_label(item);
     let face = Button::new(format!("{label} \u{25be}")).icon(IconSpec::svg(IconId::new(item.icon))).arrangement(arrangement);
     let opener = face.show(ui);
     let mut ids: Vec<&'static str> = vec![item.id];
@@ -694,6 +710,15 @@ fn plain_label(id: &str) -> Option<&'static str> {
         "view.tools_pane" => Some("Tools panel"),
         "view.theme" => Some("Theme"),
         "edit.snapshot_page" => Some("Snapshot page"),
+        // The editing row's short names: a tool's own name ("Draw a rectangle") would make the group as wide as the
+        // window, and the picker under it carries the long name anyway.
+        "comment.highlight" => Some("Highlight"),
+        "comment.ink" => Some("Draw"),
+        "comment.square" => Some("Shape"),
+        "comment.note" => Some("Note"),
+        "edit.edit_text" => Some("Edit text"),
+        "edit.undo" => Some("Undo"),
+        "edit.redo" => Some("Redo"),
         _ => None,
     }
 }
