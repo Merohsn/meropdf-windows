@@ -96,6 +96,7 @@ pdfcraft-xfa = { path = "crates/xfa", version = "1.0.0" }
 pdfcraft-render = { path = "crates/render", version = "1.0.0" }
 pdfcraft-engine = { path = "crates/engine", version = "1.0.0" }
 pdfcraft-platform = { path = "crates/platform", version = "1.0.0" }
+pdfcraft-dragout = { path = "crates/dragout", version = "1.0.0" }
 pdfcraft-ui-egui = { path = "crates/ui-egui", version = "1.0.0" }
 pdfcraft-automation = { path = "crates/automation", version = "1.0.0", default-features = false }
 pdfcraft-prc = { package = "craft-prc", git = "https://github.com/storytold/craft-libs", version = "0.1.0", rev = "7c33613bb36839aa0d4a471174e29d14babd4b26" }
