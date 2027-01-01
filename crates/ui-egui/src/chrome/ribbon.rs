@@ -19,6 +19,9 @@ pub(crate) struct Item {
 pub(crate) struct Group {
     pub name: &'static str,
     pub items: &'static [Item],
+    /// Icons alone, no labels under them: the reference draws its editing row that way, and eleven labelled buttons
+    /// would be as wide as the window.
+    pub icon_only: bool,
 }
 
 /// One tab.
@@ -36,6 +39,7 @@ pub(crate) static TABS: &[Tab] = &[
             // carries, so the ribbon and the rail can never disagree. Each tool with a triangle opens its picker.
             Group {
                 name: "Tools",
+                icon_only: true,
                 items: &[
                     Item { id: "view.select_tool", icon: "mouse_pointer_2", small: false, menu: &[] },
                     Item { id: "view.hand_tool", icon: "hand", small: false, menu: &[] },
@@ -60,6 +64,7 @@ pub(crate) static TABS: &[Tab] = &[
             },
             Group {
                 name: "Clipboard",
+                icon_only: false,
                 items: &[
                     Item { id: "edit.copy", icon: "copy", small: false, menu: &[] },
                     Item { id: "page.paste", icon: "clipboard-paste", small: false, menu: &[] },
@@ -71,6 +76,7 @@ pub(crate) static TABS: &[Tab] = &[
             },
             Group {
                 name: "View",
+                icon_only: false,
                 items: &[
                     Item { id: "view.zoom.in", icon: "zoom_in", small: false, menu: &[] },
                     Item { id: "view.zoom.out", icon: "minus", small: false, menu: &[] },
@@ -86,6 +92,7 @@ pub(crate) static TABS: &[Tab] = &[
             },
             Group {
                 name: "Objects",
+                icon_only: false,
                 items: &[
                     Item { id: "edit.edit_text", icon: "text-cursor-input", small: false, menu: &[] },
                     Item { id: "edit.text", icon: "type", small: false, menu: &[] },
@@ -95,6 +102,7 @@ pub(crate) static TABS: &[Tab] = &[
             },
             Group {
                 name: "Comment",
+                icon_only: false,
                 items: &[
                     Item { id: "comment.freetext", icon: "text-cursor-input", small: false, menu: &[] },
                     Item { id: "comment.note", icon: "sticky-note", small: false, menu: &[] },
@@ -106,10 +114,12 @@ pub(crate) static TABS: &[Tab] = &[
             },
             Group {
                 name: "Stamp",
+                icon_only: false,
                 items: &[Item { id: "comment.stamp", icon: "stamp", small: false, menu: &[] }],
             },
             Group {
                 name: "Links",
+                icon_only: false,
                 items: &[
                     Item { id: "edit.link", icon: "paperclip", small: false, menu: &[] },
                     Item { id: "edit.links_from_urls", icon: "file-symlink", small: true, menu: &[] },
@@ -118,6 +128,7 @@ pub(crate) static TABS: &[Tab] = &[
             },
             Group {
                 name: "Protect",
+                icon_only: false,
                 items: &[Item { id: "sign.digital", icon: "signature", small: false, menu: &[] }],
             },
         ],
@@ -127,6 +138,7 @@ pub(crate) static TABS: &[Tab] = &[
         groups: &[
             Group {
                 name: "Tools",
+                icon_only: false,
                 items: &[
                     Item { id: "view.hand_tool", icon: "hand", small: false, menu: &[] },
                     Item { id: "view.select_tool", icon: "mouse_pointer_2", small: false, menu: &[] },
@@ -135,6 +147,7 @@ pub(crate) static TABS: &[Tab] = &[
             },
             Group {
                 name: "Go To",
+                icon_only: false,
                 items: &[
                     Item { id: "view.previous_view", icon: "move-horizontal", small: false, menu: &[] },
                     Item { id: "view.next_view", icon: "move-right", small: false, menu: &[] },
@@ -146,10 +159,12 @@ pub(crate) static TABS: &[Tab] = &[
             },
             Group {
                 name: "Actual Size",
+                icon_only: false,
                 items: &[Item { id: "view.zoom.actual_size", icon: "maximize", small: false, menu: &[] }],
             },
             Group {
                 name: "Zoom",
+                icon_only: false,
                 items: &[
                     Item { id: "view.zoom.in", icon: "zoom_in", small: false, menu: &[] },
                     Item { id: "view.zoom.out", icon: "minus", small: false, menu: &[] },
@@ -160,6 +175,7 @@ pub(crate) static TABS: &[Tab] = &[
             },
             Group {
                 name: "Rotate View",
+                icon_only: false,
                 items: &[
                     Item { id: "view.rotate.cw", icon: "rotate_cw", small: false, menu: &[] },
                     Item { id: "view.rotate.ccw", icon: "rotate_ccw", small: false, menu: &[] },
@@ -167,6 +183,7 @@ pub(crate) static TABS: &[Tab] = &[
             },
             Group {
                 name: "Page Display",
+                icon_only: false,
                 items: &[
                     Item { id: "view.rulers", icon: "ruler", small: true, menu: &[] },
                     Item { id: "view.layout.single", icon: "square", small: true, menu: &[] },
@@ -178,10 +195,12 @@ pub(crate) static TABS: &[Tab] = &[
             },
             Group {
                 name: "Split",
+                icon_only: false,
                 items: &[Item { id: "view.split", icon: "layout_grid", small: false, menu: &[] }],
             },
             Group {
                 name: "Window",
+                icon_only: false,
                 items: &[
                     Item { id: "view.previous_tab", icon: "move-horizontal", small: true, menu: &[] },
                     Item { id: "view.next_tab", icon: "move-right", small: true, menu: &[] },
@@ -192,6 +211,7 @@ pub(crate) static TABS: &[Tab] = &[
             },
             Group {
                 name: "Reading",
+                icon_only: false,
                 items: &[
                     Item { id: "view.read_mode", icon: "book-open", small: false, menu: &[] },
                     Item { id: "view.full_screen", icon: "maximize", small: true, menu: &[] },
@@ -204,6 +224,7 @@ pub(crate) static TABS: &[Tab] = &[
         groups: &[
             Group {
                 name: "Tools",
+                icon_only: false,
                 items: &[
                     Item { id: "view.hand_tool", icon: "hand", small: false, menu: &[] },
                     Item { id: "view.select_tool", icon: "mouse_pointer_2", small: false, menu: &[] },
@@ -212,6 +233,7 @@ pub(crate) static TABS: &[Tab] = &[
             },
             Group {
                 name: "Text Markup",
+                icon_only: false,
                 items: &[
                     Item { id: "comment.freetext", icon: "text-cursor-input", small: false, menu: &[] },
                     Item { id: "comment.callout", icon: "message-square-quote", small: false, menu: &[] },
@@ -227,6 +249,7 @@ pub(crate) static TABS: &[Tab] = &[
             },
             Group {
                 name: "Drawing",
+                icon_only: false,
                 items: &[
                     Item { id: "comment.arrow", icon: "move-right", small: false, menu: &[] },
                     Item { id: "comment.line", icon: "spline", small: false, menu: &[] },
@@ -239,10 +262,12 @@ pub(crate) static TABS: &[Tab] = &[
             },
             Group {
                 name: "Stamp",
+                icon_only: false,
                 items: &[Item { id: "comment.stamp", icon: "stamp", small: false, menu: &[] }],
             },
             Group {
                 name: "Manage Comments",
+                icon_only: false,
                 items: &[
                     Item { id: "comment.summarize", icon: "message-square-quote", small: false, menu: &[] },
                     Item { id: "comment.list", icon: "list", small: false, menu: &[] },
@@ -259,6 +284,7 @@ pub(crate) static TABS: &[Tab] = &[
         groups: &[
             Group {
                 name: "Tools",
+                icon_only: false,
                 items: &[
                     Item { id: "view.hand_tool", icon: "hand", small: false, menu: &[] },
                     Item { id: "view.select_tool", icon: "mouse_pointer_2", small: false, menu: &[] },
@@ -267,6 +293,7 @@ pub(crate) static TABS: &[Tab] = &[
             },
             Group {
                 name: "Pages",
+                icon_only: false,
                 items: &[
                     Item { id: "page.insert_blank", icon: "file-plus-2", small: false, menu: &[] },
                     Item { id: "page.delete", icon: "trash-2", small: false, menu: &[] },
@@ -282,6 +309,7 @@ pub(crate) static TABS: &[Tab] = &[
             },
             Group {
                 name: "Transform Pages",
+                icon_only: false,
                 items: &[
                     Item { id: "page.rotate_dialog", icon: "rotate_cw", small: false, menu: &[] },
                     Item { id: "page.crop", icon: "square", small: false, menu: &[] },
@@ -291,6 +319,7 @@ pub(crate) static TABS: &[Tab] = &[
             },
             Group {
                 name: "Page Marks",
+                icon_only: false,
                 items: &[
                     Item { id: "edit.watermark", icon: "stamp", small: false, menu: &["edit.watermark.update", "edit.watermark.remove"] },
                     Item { id: "edit.background", icon: "image", small: false, menu: &["edit.background.update", "edit.background.remove"] },
@@ -306,6 +335,7 @@ pub(crate) static TABS: &[Tab] = &[
         groups: &[
             Group {
                 name: "Create",
+                icon_only: false,
                 items: &[
                     Item { id: "optimize.reduce", icon: "file-down", small: false, menu: &[] },
                     Item { id: "optimize.advanced", icon: "settings-2", small: true, menu: &[] },
@@ -314,6 +344,7 @@ pub(crate) static TABS: &[Tab] = &[
             },
             Group {
                 name: "Modify",
+                icon_only: false,
                 items: &[
                     Item { id: "export.docx", icon: "file-text", small: false, menu: &[] },
                     Item { id: "export.pptx", icon: "presentation", small: false, menu: &[] },
@@ -323,6 +354,7 @@ pub(crate) static TABS: &[Tab] = &[
             },
             Group {
                 name: "Export",
+                icon_only: false,
                 items: &[
                     Item { id: "export.image", icon: "image", small: false, menu: &[] },
                     Item { id: "export.text", icon: "type", small: false, menu: &[] },
@@ -330,6 +362,7 @@ pub(crate) static TABS: &[Tab] = &[
             },
             Group {
                 name: "OCR",
+                icon_only: false,
                 items: &[
                     Item { id: "ocr.recognize", icon: "scan-text", small: false, menu: &[] },
                     Item { id: "ocr.enhance", icon: "sparkles", small: true, menu: &[] },
@@ -339,6 +372,7 @@ pub(crate) static TABS: &[Tab] = &[
             },
             Group {
                 name: "Enhance Pages",
+                icon_only: false,
                 items: &[
                     Item { id: "actions.optimize_scans", icon: "scan", small: false, menu: &[] },
                     Item { id: "ocr.enhance_camera", icon: "image", small: true, menu: &[] },
@@ -346,6 +380,7 @@ pub(crate) static TABS: &[Tab] = &[
             },
             Group {
                 name: "Convert Colors",
+                icon_only: false,
                 items: &[
                     Item { id: "prepress.convert_colors", icon: "settings-2", small: false, menu: &[] },
                     Item { id: "prepress.marks", icon: "shield-check", small: true, menu: &[] },
@@ -357,7 +392,8 @@ pub(crate) static TABS: &[Tab] = &[
 
 use craft::behavior::IconId;
 use craft::keymap::mnemonic::literal;
-use craft::ui::buttons::{Arrangement, Button};
+use craft::keymap::CommandRef;
+use craft::ui::buttons::{Arrangement, Button, IconButton};
 use craft::ui::contract::{Entry, LeastWidth, Show as _, Trigger};
 use craft::ui::menu::Menu;
 use craft::ui::primitives::IconSpec;
@@ -373,6 +409,8 @@ const SMALL_COLUMN: f32 = 92.0;
 const GROUP_PAD: f32 = 10.0;
 /// What the rule between two groups takes.
 const SEPARATOR: f32 = 9.0;
+/// How wide one icon-only button is in a group drawn as a row of icons.
+const ICON: f32 = 28.0;
 /// How wide a collapsed group's button is, before its name is measured.
 const COLLAPSED: f32 = 22.0;
 /// The size a group's name is drawn at under its buttons, and the size the fold arithmetic measures labels at.
@@ -428,6 +466,9 @@ fn column_width(ui: &egui::Ui, run: &[&Item]) -> f32 {
 /// How wide a group is when its buttons are drawn in one row, measured from its labels rather than counted from its
 /// buttons: a group whose labels are long is wider than its columns.
 fn natural_width(ui: &egui::Ui, group: &Group) -> f32 {
+    if group.icon_only {
+        return group.items.len() as f32 * ICON + GROUP_PAD;
+    }
     let mut columns = 0.0;
     let mut run: Vec<&Item> = Vec::new();
     for item in group.items {
@@ -492,11 +533,11 @@ pub(crate) fn show(app: &mut PdfCraftApp, ui: &mut egui::Ui) {
         // The ribbon's own band, a tint of the window's accent rather than the plain surface, with a rule under it:
         // the colour carries the strip, its rules and its captions, and the buttons stay on their own surface.
         let accent = ui.visuals().selection.bg_fill;
-        let band = mix(ui.visuals().panel_fill, accent, 0.07);
+        let band = egui::Color32::from_rgba_unmultiplied(accent.r(), accent.g(), accent.b(), 22);
         let area = ui.max_rect();
         let band_rect = egui::Rect::from_min_size(area.min, egui::vec2(area.width(), RIBBON));
         ui.painter().rect_filled(band_rect, 0.0, band);
-        ui.painter().hline(band_rect.x_range(), band_rect.bottom() - 0.5, egui::Stroke::new(1.0, mix(band, accent, 0.40)));
+        ui.painter().hline(band_rect.x_range(), band_rect.bottom() - 0.5, egui::Stroke::new(1.0, egui::Color32::from_rgba_unmultiplied(accent.r(), accent.g(), accent.b(), 110)));
         ui.allocate_ui_with_layout(
             egui::vec2(full.x, STRIP),
             egui::Layout::left_to_right(egui::Align::Center),
@@ -552,7 +593,7 @@ pub(crate) fn show(app: &mut PdfCraftApp, ui: &mut egui::Ui) {
                         let x = ui.cursor().min.x + SEPARATOR / 2.0;
                         let top = ui.max_rect().top() + 4.0;
                         let bottom = ui.max_rect().bottom() - 2.0;
-                        ui.painter().vline(x, top..=bottom, egui::Stroke::new(1.0, mix(band, accent, 0.30)));
+                        ui.painter().vline(x, top..=bottom, egui::Stroke::new(1.0, egui::Color32::from_rgba_unmultiplied(accent.r(), accent.g(), accent.b(), 80)));
                         ui.add_space(SEPARATOR);
                     }
                     if n < fit {
@@ -589,6 +630,19 @@ fn file_tab(app: &mut PdfCraftApp, ui: &mut egui::Ui) {
 
 /// One group, drawn in full: its buttons in a row, its name under them.
 fn open_group(app: &mut PdfCraftApp, ui: &mut egui::Ui, group: &'static Group) {
+    if group.icon_only {
+        ui.vertical(|ui| {
+            ui.spacing_mut().item_spacing = egui::vec2(2.0, 2.0);
+            ui.horizontal(|ui| {
+                ui.spacing_mut().item_spacing.x = 2.0;
+                for item in group.items {
+                    tool_icon(app, ui, item);
+                }
+            });
+            ui.label(egui::RichText::new(group.name).size(CAPTION_TEXT).color(mix(ui.visuals().weak_text_color(), ui.visuals().selection.bg_fill, 0.55)));
+        });
+        return;
+    }
     ui.vertical(|ui| {
         ui.spacing_mut().item_spacing = egui::vec2(2.0, 2.0);
         ui.horizontal(|ui| {
@@ -634,6 +688,34 @@ fn small_column(app: &mut PdfCraftApp, ui: &mut egui::Ui, items: &[&'static Item
             }
         }
     });
+}
+
+/// One tool of an icon-only group: the icon alone, its name in the tooltip, and the picker under it where the tool has
+/// variants. Every id in such a group is a registry command, so the button is bound to it.
+fn tool_icon(app: &mut PdfCraftApp, ui: &mut egui::Ui, item: &'static Item) {
+    let icon = IconSpec::svg(IconId::new(item.icon));
+    if item.menu.is_empty() {
+        IconButton::command(icon, CommandRef::new(item.id)).show(ui);
+        return;
+    }
+    let label = item_label(item);
+    let opener = IconButton::new(icon).label(label.clone()).show(ui).response().clone();
+    let mut ids: Vec<&'static str> = vec![item.id];
+    ids.extend(item.menu.iter().copied());
+    let entries: Vec<Entry<usize>> = ids
+        .iter()
+        .enumerate()
+        .filter_map(|(n, id)| {
+            let spec = pdfcraft_engine::commands::command(id)?;
+            Some(Entry::new(n, Label::from(literal(&crate::i18n::menu_label(spec.id, spec.label)))).enabled(app.command_enabled(spec)))
+        })
+        .collect();
+    let picked = Menu::new(label).opened_by(&opener, Trigger::Click).pick(ui, &entries).picked;
+    if let Some(n) = picked
+        && let Some(id) = ids.get(n).copied()
+    {
+        app.run_command(ui.ctx(), id);
+    }
 }
 
 /// A large button, or one that opens the rest of its commands under it.
