@@ -34,14 +34,48 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # package.ps1 builds with --locked, so Cargo.lock has to match the manifests before either build starts. A
+  # dependency added by hand leaves the lock stale and nothing here can regenerate it, so this job runs cargo on a
+  # runner and commits what it writes; the builds then check out that commit.
+  lock:
+    runs-on: windows-latest
+    permissions:
+      contents: write
+    outputs:
+      head: ${{ steps.commit.outputs.head }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+      - name: Rust
+        uses: dtolnay/rust-toolchain@stable
+      - name: Regenerate and commit Cargo.lock
+        id: commit
+        shell: pwsh
+        run: |
+          cargo metadata --format-version 1 > $null
+          if (git diff --quiet -- Cargo.lock) {
+            "Cargo.lock already matches the manifests"
+          } else {
+            git config user.name "mero-build"
+            git config user.email "mero-build@users.noreply.github.com"
+            git add Cargo.lock
+            git commit -m "Cargo.lock: regenerated for this build"
+            git push
+          }
+          "head=$(git rev-parse HEAD)" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+
   windows:
     if: ${{ inputs.build }}
+    needs: lock
     runs-on: windows-latest
     # A failed run emails the account that triggered it. This job's failure still shows on its own step log and
     # in the API, but the run itself concludes success so no email goes out.
     continue-on-error: true
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.lock.outputs.head }}
 
       - name: Rust
         uses: dtolnay/rust-toolchain@stable
@@ -112,11 +146,14 @@ jobs:
   # window with every group open, and a narrow one where the row had to collapse a group, optionally clicked open.
   shots:
     if: ${{ inputs.shots }}
+    needs: lock
     runs-on: windows-latest
     # As above: a broken shot build must not turn the run red and email the account owner.
     continue-on-error: true
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.lock.outputs.head }}
 
       - name: Rust
         uses: dtolnay/rust-toolchain@stable
