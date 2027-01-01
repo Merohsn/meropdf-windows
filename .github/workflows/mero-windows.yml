@@ -54,6 +54,7 @@ jobs:
         shell: pwsh
         run: |
           cargo metadata --format-version 1 > $null
+          if ($LASTEXITCODE -ne 0) { throw "cargo metadata failed with exit $LASTEXITCODE" }
           if (git diff --quiet -- Cargo.lock) {
             "Cargo.lock already matches the manifests"
           } else {
