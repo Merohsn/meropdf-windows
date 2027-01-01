@@ -349,16 +349,20 @@ use craft::ui::runtime::env::Label;
 
 use crate::PdfCraftApp;
 
-/// The width one button keeps, so a group's length is known before it is drawn.
-const BUTTON: f32 = 48.0;
-/// How wide a column of three small rows is: the icon and its label, as the reference draws them.
-const SMALL_COLUMN: f32 = 104.0;
-/// How wide a folded group's button is, before its name is measured.
-const FOLDED: f32 = 80.0;
+/// The least width a large button keeps: its icon over its label, as the reference draws them.
+const BUTTON: f32 = 46.0;
+/// The least width a column of three small rows keeps: the icon beside its label.
+const SMALL_COLUMN: f32 = 92.0;
 /// What a group adds around its buttons.
-const GROUP_PAD: f32 = 12.0;
+const GROUP_PAD: f32 = 10.0;
+/// What the rule between two groups takes.
+const SEPARATOR: f32 = 9.0;
 /// How wide a collapsed group's button is, before its name is measured.
-const COLLAPSED: f32 = 26.0;
+const COLLAPSED: f32 = 22.0;
+/// The size a group's name is drawn at under its buttons, and the size the fold arithmetic measures labels at.
+const CAPTION_TEXT: f32 = 9.5;
+/// The size the tab strip draws its tabs at.
+const TAB_TEXT: f32 = 12.0;
 
 /// Where the ribbon keeps the tab it shows between passes.
 fn tab_memory() -> egui::Id {
@@ -370,29 +374,86 @@ fn shown_tab(ui: &egui::Ui) -> usize {
     ui.data(|d| d.get_temp::<usize>(tab_memory())).unwrap_or(0).min(TABS.len() - 1)
 }
 
-/// How wide a group is when its buttons are drawn in one row.
-fn natural_width(group: &Group) -> f32 {
+/// `a` mixed towards `b` by `t`: how the ribbon tints its band, its rules and its captions with the window's accent
+/// instead of drawing its buttons on grey.
+fn mix(a: egui::Color32, b: egui::Color32, t: f32) -> egui::Color32 {
+    let mix = |x: u8, y: u8| (f32::from(x) + (f32::from(y) - f32::from(x)) * t).round().clamp(0.0, 255.0) as u8;
+    egui::Color32::from_rgb(mix(a.r(), b.r()), mix(a.g(), b.g()), mix(a.b(), b.b()))
+}
+
+/// How wide `text` is drawn at `size`: the fold arithmetic measures the labels themselves, so a group is folded when
+/// it would not fit rather than drawn past the window's edge.
+fn text_width(ui: &egui::Ui, text: &str, size: f32) -> f32 {
+    ui.painter().layout_no_wrap(text.to_owned(), egui::FontId::proportional(size), egui::Color32::BLACK).size().x
+}
+
+/// The label a button shows: the command's own, or the short name the ribbon gives a command the engine does not name.
+fn item_label(item: &Item) -> String {
+    plain_label(item.id).map_or_else(|| command_label(item.id), str::to_owned)
+}
+
+/// How wide a large button is: its least width, or its longest word plus the room a label needs if that is wider. The
+/// label wraps to two lines, so its longest word is what sets the button's width.
+fn button_width(ui: &egui::Ui, item: &Item) -> f32 {
+    let longest = item_label(item).split_whitespace().map(|word| text_width(ui, word, CAPTION_TEXT)).fold(0.0, f32::max);
+    (BUTTON - 4.0).max(longest + 10.0)
+}
+
+/// How wide a small row is: its icon, its label on one line, and the room between them.
+fn small_width(ui: &egui::Ui, item: &Item) -> f32 {
+    text_width(ui, &item_label(item), CAPTION_TEXT) + 24.0
+}
+
+/// How wide a column of up to three small rows is: its least width, or its widest row.
+fn column_width(ui: &egui::Ui, run: &[&Item]) -> f32 {
+    run.iter().map(|item| small_width(ui, item)).fold(SMALL_COLUMN, f32::max)
+}
+
+/// How wide a group is when its buttons are drawn in one row, measured from its labels rather than counted from its
+/// buttons: a group whose labels are long is wider than its columns.
+fn natural_width(ui: &egui::Ui, group: &Group) -> f32 {
     let mut columns = 0.0;
-    let mut run = 0;
+    let mut run: Vec<&Item> = Vec::new();
     for item in group.items {
         if item.small {
-            run += 1;
-            if run == 3 {
-                columns += SMALL_COLUMN;
-                run = 0;
+            run.push(item);
+            if run.len() == 3 {
+                columns += column_width(ui, &run);
+                run.clear();
             }
         } else {
-            if run > 0 {
-                columns += SMALL_COLUMN;
-                run = 0;
+            if !run.is_empty() {
+                columns += column_width(ui, &run);
+                run.clear();
             }
-            columns += BUTTON;
+            columns += button_width(ui, item);
         }
     }
-    if run > 0 {
-        columns += SMALL_COLUMN;
+    if !run.is_empty() {
+        columns += column_width(ui, &run);
     }
     columns + GROUP_PAD
+}
+
+/// How wide a group's folded button is: its name, its chevron and the room around them.
+fn folded_width(ui: &egui::Ui, group: &Group) -> f32 {
+    COLLAPSED + text_width(ui, &format!("{} \u{25be}", group.name), CAPTION_TEXT) + 16.0
+}
+
+/// How many groups the row opens, left to right: the most that fit with one folded button for every group after them,
+/// so nothing is ever drawn past the window's edge.
+fn fit_count(widths: &[f32], folded: &[f32], room: f32) -> usize {
+    let mut best = 0;
+    for n in 0..=widths.len() {
+        let open: f32 = widths[..n].iter().sum::<f32>() + SEPARATOR * n.saturating_sub(1) as f32;
+        let shut: f32 = folded[n..].iter().sum::<f32>() + SEPARATOR * folded.len().saturating_sub(n) as f32;
+        if open + shut <= room {
+            best = n;
+        } else if n > 0 {
+            break;
+        }
+    }
+    best
 }
 
 /// The ribbon: the tab strip, then the selected tab's groups, with the groups that no longer fit collapsed from the
@@ -412,6 +473,14 @@ pub(crate) fn show(app: &mut PdfCraftApp, ui: &mut egui::Ui) {
     ui.allocate_ui_with_layout(full, egui::Layout::top_down(egui::Align::Min), |ui| {
         ui.set_min_size(full);
         ui.spacing_mut().item_spacing.y = 0.0;
+        // The ribbon's own band, a tint of the window's accent rather than the plain surface, with a rule under it:
+        // the colour carries the strip, its rules and its captions, and the buttons stay on their own surface.
+        let accent = ui.visuals().selection.bg_fill;
+        let band = mix(ui.visuals().panel_fill, accent, 0.07);
+        let area = ui.max_rect();
+        let band_rect = egui::Rect::from_min_size(area.min, egui::vec2(area.width(), RIBBON));
+        ui.painter().rect_filled(band_rect, 0.0, band);
+        ui.painter().hline(band_rect.x_range(), band_rect.bottom() - 0.5, egui::Stroke::new(1.0, mix(band, accent, 0.40)));
         ui.allocate_ui_with_layout(
             egui::vec2(full.x, STRIP),
             egui::Layout::left_to_right(egui::Align::Center),
@@ -420,7 +489,7 @@ pub(crate) fn show(app: &mut PdfCraftApp, ui: &mut egui::Ui) {
                 // File first, as the mock and the reference have it: a tab that opens the app's own File menu.
                 file_tab(app, ui);
                 for (n, tab) in TABS.iter().enumerate() {
-                    let text = egui::RichText::new(tab.name).size(13.0);
+                    let text = egui::RichText::new(tab.name).size(TAB_TEXT);
                     // The open tab in the app's red with its rule under it; the others in the window's own text colour,
                     // so they read as tabs and not as a grey run of labels.
                     let text = if n == at {
@@ -450,19 +519,12 @@ pub(crate) fn show(app: &mut PdfCraftApp, ui: &mut egui::Ui) {
 
         let room = full.x;
         let groups = TABS[at].groups;
-        // The groups that fit, left to right; the first that does not takes the rest of the row with it.
-        // The groups that fit open, and the rest fold into one button each; a folded button needs room too, so
-        // the count is found by what the row still owes the groups after the one being measured.
-        let mut fit = groups.len();
-        let mut used = 0.0;
-        for (n, group) in groups.iter().enumerate() {
-            used += natural_width(group);
-            let folded = groups.len().saturating_sub(n + 1) as f32 * FOLDED;
-            if used + folded > room {
-                fit = n;
-                break;
-            }
-        }
+        // The groups that fit open, left to right; the rest fold into one button each that opens their commands in a
+        // flyout. The widths come from the labels themselves, so a group that would not fit folds instead of being
+        // drawn past the window's edge, which is what a width counted from the buttons did.
+        let widths: Vec<f32> = groups.iter().map(|group| natural_width(ui, group)).collect();
+        let folded: Vec<f32> = groups.iter().map(|group| folded_width(ui, group)).collect();
+        let fit = fit_count(&widths, &folded, room);
         ui.allocate_ui_with_layout(
             egui::vec2(room, RIBBON - STRIP),
             egui::Layout::left_to_right(egui::Align::Min),
@@ -470,7 +532,12 @@ pub(crate) fn show(app: &mut PdfCraftApp, ui: &mut egui::Ui) {
                 ui.spacing_mut().item_spacing.x = 0.0;
                 for (n, group) in groups.iter().enumerate() {
                     if n > 0 {
-                        ui.separator();
+                        // A rule in the accent rather than the plain separator, so the groups read as columns.
+                        let x = ui.cursor().min.x + SEPARATOR / 2.0;
+                        let top = ui.max_rect().top() + 4.0;
+                        let bottom = ui.max_rect().bottom() - 2.0;
+                        ui.painter().vline(x, top..=bottom, egui::Stroke::new(1.0, mix(band, accent, 0.30)));
+                        ui.add_space(SEPARATOR);
                     }
                     if n < fit {
                         open_group(app, ui, group);
@@ -526,7 +593,7 @@ fn open_group(app: &mut PdfCraftApp, ui: &mut egui::Ui, group: &'static Group) {
             }
             small_column(app, ui, &run);
         });
-        ui.label(egui::RichText::new(group.name).size(10.5).color(ui.visuals().weak_text_color()));
+        ui.label(egui::RichText::new(group.name).size(CAPTION_TEXT).color(mix(ui.visuals().weak_text_color(), ui.visuals().selection.bg_fill, 0.55)));
     });
 }
 
@@ -635,7 +702,7 @@ fn plain_label(id: &str) -> Option<&'static str> {
 fn collapsed_group(app: &mut PdfCraftApp, ui: &mut egui::Ui, group: &'static Group) {
     let label = format!("{} \u{25be}", group.name);
     let width = COLLAPSED
-        + ui.painter().layout_no_wrap(label.clone(), egui::FontId::proportional(11.5), egui::Color32::BLACK).size().x;
+        + ui.painter().layout_no_wrap(label.clone(), egui::FontId::proportional(CAPTION_TEXT), egui::Color32::BLACK).size().x;
     // Centred in the button row, so a collapsed group sits level with the open groups' buttons instead of riding
     // the top edge of the ribbon.
     let opener = ui
@@ -661,5 +728,26 @@ fn collapsed_group(app: &mut PdfCraftApp, ui: &mut egui::Ui, group: &'static Gro
         && let Some(item) = group.items.get(n)
     {
         app.run_command(ui.ctx(), item.id);
+    }
+}
+
+#[cfg(test)]
+mod fit_tests {
+    use super::fit_count;
+
+    #[test]
+    fn every_group_opens_when_the_row_has_room() {
+        assert_eq!(fit_count(&[100.0, 120.0], &[40.0, 40.0], 400.0), 2);
+    }
+
+    #[test]
+    fn a_group_that_would_not_fit_folds_instead_of_being_clipped() {
+        // 100 + 200 + 150 open needs 450 with its rules, and the row has 360: the last one folds.
+        assert_eq!(fit_count(&[100.0, 200.0, 150.0], &[40.0, 40.0, 40.0], 360.0), 2);
+    }
+
+    #[test]
+    fn even_the_first_group_folds_when_it_does_not_fit() {
+        assert_eq!(fit_count(&[500.0, 100.0], &[40.0, 40.0], 100.0), 0);
     }
 }
