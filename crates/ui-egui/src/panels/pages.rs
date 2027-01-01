@@ -26,6 +26,15 @@ fn reorder_changes_nothing(pages: &[usize], to: usize, copy: bool) -> bool {
     copy || (contiguous && pages.first().is_some_and(|&first| to == first))
 }
 
+/// Whether a thumbnail drag has taken the pointer out of the window: the point where the gesture stops reordering
+/// pages and starts handing the dragged page to another application.
+fn drag_left_the_window(ctx: &egui::Context, dragging: bool) -> bool {
+    if !dragging || craft::ui::runtime::measure::active(ctx) {
+        return false;
+    }
+    ctx.input(|i| i.pointer.interact_pos()).is_some_and(|at| !ctx.screen_rect().expand(6.0).contains(at))
+}
+
 /// The page thumbnails. A click goes to the page; ⌘/Ctrl-click and ⇧-click pick several pages (the selection page
 /// commands and Print act on) without moving the document. The context menu offers Extract, Cut, Copy and Paste on
 /// the picked pages; dragging moves them to the gap they are dropped on.
@@ -80,7 +89,35 @@ pub(super) fn body(app: &mut PdfCraftApp, ui: &mut egui::Ui) -> PanelResult {
 
     let menu_id = output.response.id.with("page-menu");
     let mut target: Option<usize> = ui.data(|d| d.get_temp::<Option<usize>>(menu_id)).flatten();
-    for event in output.events {
+    // A thumbnail drag that leaves the window hands the page to another application as a one-page PDF. The same
+    // gesture inside the window reorders the document, so where the pointer is when it leaves tells them apart.
+    let left_the_window = drag_left_the_window(ui.ctx(), dragging);
+    if left_the_window {
+        let page = craft::ui::runtime::drag::active::<craft::ui::contract::ListDrag<usize>>(ui.ctx())
+            .and_then(|drag| drag.keys.first().copied());
+        if let Some(page) = page {
+            match app.session.extract(id, &[page]) {
+                Ok(bytes) => {
+                    let path = crate::drag_out::page_file(&crate::drag_out::document_stem(&doc.name), page);
+                    let written = path.parent().map_or(true, |dir| std::fs::create_dir_all(dir).is_ok())
+                        && std::fs::write(&path, bytes.as_slice()).is_ok();
+                    if written {
+                        if let Err(err) = crate::drag_out::drag_file(&path) {
+                            log::warn!("the page was not handed over: {err}");
+                        }
+                    } else {
+                        log::warn!("the page could not be written to {}", path.display());
+                    }
+                }
+                Err(err) => log::warn!("the page could not be extracted for the drag: {err:?}"),
+            }
+        }
+        // The panel's own drag ends here either way: a gesture that left the window is a hand-off, not a reorder.
+        craft::ui::runtime::drag::cancel(ui.ctx(), craft::behavior::CancelReason::Blur);
+    }
+    // A hand-off is not the panel's business: this pass's events belong to a reorder that will not happen.
+    let events = if left_the_window { Vec::new() } else { output.events };
+    for event in events {
         match event {
             ThumbnailEvent::Go(page) => result.nav = Some(Nav::Page(page)),
             ThumbnailEvent::Reorder(edit) => {
