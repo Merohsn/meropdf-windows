@@ -30,6 +30,7 @@ pdfcraft-ocr = { workspace = true }
 pdfcraft-render = { workspace = true }
 pdfcraft-model = { workspace = true }
 pdfcraft-platform = { workspace = true }
+pdfcraft-dragout = { workspace = true }
 egui = { workspace = true, features = ["bytemuck", "default_fonts", "monochrome_emoji_fonts"] }
 egui_extras = { workspace = true }
 # `glow` is always on: `eframe::App::on_exit` takes a GL context when that feature is enabled.
@@ -84,20 +85,6 @@ sys-locale = "0.3"
 # Region ▸ Measurement system for the default Units, read from the registry without starting reg.exe;
 # where the pointer is while files are dragged over the window (winit doesn't say).
 winsafe = { version = "0.0.29", default-features = false, features = ["advapi", "user"] }
-# Dragging a page out of the window hands the other application a one-page PDF, through an OLE drop source
-# (`drag_out.rs`): `DoDragDrop` with a `CF_HDROP` file. Both crates are already in the tree through egui's
-# accesskit; `windows-core` is named because `#[implement]` writes paths to it.
-windows-core = "0.62"
-windows = { version = "0.62", features = [
-  "Win32_Foundation",
-  "Win32_Graphics_Gdi",
-  "Win32_System_Com",
-  "Win32_System_Com_StructuredStorage",
-  "Win32_System_Memory",
-  "Win32_System_Ole",
-  "Win32_System_SystemServices",
-  "Win32_UI_Shell",
-] }
 
 [target.'cfg(target_arch = "wasm32")'.dependencies]
 rfd = { workspace = true, features = ["file-handle-inner"] }
