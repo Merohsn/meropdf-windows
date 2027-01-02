@@ -8,6 +8,15 @@ use crate::PdfCraftApp;
 // Upstream's About shows the ArtCraft mark and wordmark. A modified version must remove them
 // (docs/brand/LICENSE-brand.txt), so this build shows none.
 
+/// His artwork, as the About window shows it.
+const ICON_PNG: &[u8] = include_bytes!("../../../assets/app-icon/mero-256.png");
+
+/// The icon decoded for the About window, when the bytes decode.
+fn icon() -> Option<std::sync::Arc<egui::ColorImage>> {
+    let data = eframe::icon_data::from_png_bytes(ICON_PNG).ok()?;
+    Some(std::sync::Arc::new(egui::ColorImage::from_rgba_unmultiplied([data.width as usize, data.height as usize], &data.rgba)))
+}
+
 /// The address of the About window's Copy button. The framework's link row reports an activated link's
 /// address and the app acts on it; this one is no web address, so it is never opened.
 const COPY_LINK: &str = "pdfcraft:copy-version-info";
@@ -20,7 +29,12 @@ fn info(version: Option<&str>) -> AboutInfo {
         "MeroPDF Editor",
         tl!("MeroPDF Editor. A PDF editor that runs on your computer. MIT OR Apache-2.0."),
         pdfcraft_engine::build_info::version_reported(version),
-    )
+    );
+    // His own icon above the blurb, the same drawing the window and the installer carry.
+    let info = match icon() {
+        Some(icon) => info.icon(icon),
+        None => info,
+    };
     .built_with("Rendering: hayro (bootstrap) · UI: egui · Icons: Lucide (ISC) · Fonts: Inter, JetBrains Mono, Dancing Script (OFL)");
     let copy = AboutLink::new(tl!("Copy version info").to_string(), COPY_LINK).icon(IconId::new("copy"));
     info.links(
