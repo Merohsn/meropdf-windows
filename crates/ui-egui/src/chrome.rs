@@ -38,7 +38,6 @@ pub(crate) fn shell(app: &mut PdfCraftApp, ui: &mut egui::Ui) {
     // E-Sign tabs over the tool panel, the page and the comments panel. The ribbon module stays built, but it no longer
     // takes the top of the window, so the mode strip and the menu bar it replaced come back.
     let ribbon_visible = false;
-    let _ = window_ui && !hidden.toolbar;
     let modes_visible = !ribbon_visible && !hidden.mode_bar(app.native_menu.is_some());
     let fallback_rail = window_ui && !app.rail_controls_top && side_panels::rail_anchor(app).is_none();
     // The view controls in a bar above the document (#5240): the bar is its own row, so it never covers the page.
