@@ -370,27 +370,80 @@ fn shown_tab(ui: &egui::Ui) -> usize {
     ui.data(|d| d.get_temp::<usize>(tab_memory())).unwrap_or(0).min(TABS.len() - 1)
 }
 
-/// How wide a group is when its buttons are drawn in one row.
-fn natural_width(group: &Group) -> f32 {
-    let mut columns = 0.0;
-    let mut run = 0;
-    for item in group.items {
-        if item.small {
-            run += 1;
-            if run == 3 {
-                columns += SMALL_COLUMN;
-                run = 0;
-            }
-        } else {
-            if run > 0 {
-                columns += SMALL_COLUMN;
-                run = 0;
-            }
-            columns += BUTTON;
+/// What the rule between two groups takes.
+const SEPARATOR: f32 = 9.0;
+
+/// How wide `text` is drawn at `size`: the fold arithmetic measures the labels themselves, so a group is folded when
+/// it would not fit rather than drawn past the window's edge.
+fn text_width(ui: &egui::Ui, text: &str, size: f32) -> f32 {
+    ui.painter().layout_no_wrap(text.to_owned(), egui::FontId::proportional(size), egui::Color32::BLACK).size().x
+}
+
+/// The label a button shows: the command's own, or the short name the ribbon gives a command the engine does not name.
+fn item_label(item: &Item) -> String {
+    plain_label(item.id).map_or_else(|| command_label(item.id), str::to_owned)
+}
+
+/// How wide a large button is: its least width, or its longest word plus the room a label needs if that is wider. The
+/// label wraps to two lines, so its longest word is what sets the button's width.
+fn button_width(ui: &egui::Ui, item: &Item) -> f32 {
+    let longest = item_label(item).split_whitespace().map(|word| text_width(ui, word, 10.5)).fold(0.0, f32::max);
+    (BUTTON - 4.0).max(longest + 10.0)
+}
+
+/// How wide a small row is: its icon, its label on one line, and the room between them.
+fn small_width(ui: &egui::Ui, item: &Item) -> f32 {
+    text_width(ui, &item_label(item), 10.5) + 24.0
+}
+
+/// How wide a column of up to three small rows is: its least width, or its widest row.
+fn column_width(ui: &egui::Ui, run: &[&Item]) -> f32 {
+    run.iter().map(|item| small_width(ui, item)).fold(SMALL_COLUMN, f32::max)
+}
+
+/// How wide a group's folded button is: its name, its chevron and the room around them.
+fn folded_width(ui: &egui::Ui, group: &Group) -> f32 {
+    COLLAPSED + text_width(ui, &format!("{} \u{25be}", group.name), 11.5) + 16.0
+}
+
+/// How many groups the row opens, left to right: the most that fit with one folded button for every group after them,
+/// so nothing is ever drawn past the window's edge.
+fn fit_count(widths: &[f32], folded: &[f32], room: f32) -> usize {
+    let mut best = 0;
+    for n in 0..=widths.len() {
+        let open: f32 = widths[..n].iter().sum::<f32>() + SEPARATOR * n.saturating_sub(1) as f32;
+        let shut: f32 = folded[n..].iter().sum::<f32>() + SEPARATOR * folded.len().saturating_sub(n) as f32;
+        if open + shut <= room {
+            best = n;
+        } else if n > 0 {
+            break;
         }
     }
-    if run > 0 {
-        columns += SMALL_COLUMN;
+    best
+}
+
+/// How wide a group is when its buttons are drawn in one row, measured from its labels rather than counted from its
+/// buttons: a group whose labels are long is wider than its columns.
+fn natural_width(ui: &egui::Ui, group: &Group) -> f32 {
+    let mut columns = 0.0;
+    let mut run: Vec<&Item> = Vec::new();
+    for item in group.items {
+        if item.small {
+            run.push(item);
+            if run.len() == 3 {
+                columns += column_width(ui, &run);
+                run.clear();
+            }
+        } else {
+            if !run.is_empty() {
+                columns += column_width(ui, &run);
+                run.clear();
+            }
+            columns += button_width(ui, item);
+        }
+    }
+    if !run.is_empty() {
+        columns += column_width(ui, &run);
     }
     columns + GROUP_PAD
 }
@@ -453,16 +506,11 @@ pub(crate) fn show(app: &mut PdfCraftApp, ui: &mut egui::Ui) {
         // The groups that fit, left to right; the first that does not takes the rest of the row with it.
         // The groups that fit open, and the rest fold into one button each; a folded button needs room too, so
         // the count is found by what the row still owes the groups after the one being measured.
-        let mut fit = groups.len();
-        let mut used = 0.0;
-        for (n, group) in groups.iter().enumerate() {
-            used += natural_width(group);
-            let folded = groups.len().saturating_sub(n + 1) as f32 * FOLDED;
-            if used + folded > room {
-                fit = n;
-                break;
-            }
-        }
+        // Measured from the labels themselves, so a group that would not fit folds instead of being drawn past the
+        // window's edge, which is what a width counted from the buttons did.
+        let widths: Vec<f32> = groups.iter().map(|group| natural_width(ui, group)).collect();
+        let folded: Vec<f32> = groups.iter().map(|group| folded_width(ui, group)).collect();
+        let fit = fit_count(&widths, &folded, room);
         ui.allocate_ui_with_layout(
             egui::vec2(room, RIBBON - STRIP),
             egui::Layout::left_to_right(egui::Align::Min),
@@ -661,5 +709,26 @@ fn collapsed_group(app: &mut PdfCraftApp, ui: &mut egui::Ui, group: &'static Gro
         && let Some(item) = group.items.get(n)
     {
         app.run_command(ui.ctx(), item.id);
+    }
+}
+
+#[cfg(test)]
+mod fit_tests {
+    use super::fit_count;
+
+    #[test]
+    fn every_group_opens_when_the_row_has_room() {
+        assert_eq!(fit_count(&[100.0, 120.0], &[40.0, 40.0], 400.0), 2);
+    }
+
+    #[test]
+    fn a_group_that_would_not_fit_folds_instead_of_being_clipped() {
+        // 100 + 200 + 150 open needs 450 with its rules, and the row has 360: the last one folds.
+        assert_eq!(fit_count(&[100.0, 200.0, 150.0], &[40.0, 40.0, 40.0], 360.0), 2);
+    }
+
+    #[test]
+    fn even_the_first_group_folds_when_it_does_not_fit() {
+        assert_eq!(fit_count(&[500.0, 100.0], &[40.0, 40.0], 100.0), 0);
     }
 }
