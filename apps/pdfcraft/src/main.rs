@@ -76,7 +76,9 @@ const NIGHTLY_APP_ID: &str = "ai.storyteller.pdfcraft.nightly";
 #[cfg(target_os = "macos")]
 const APP_ICON_PNG: &[u8] = include_bytes!("../../../assets/app-icon/pdfcraft-1024.png");
 #[cfg(not(target_os = "macos"))]
-const APP_ICON_PNG: &[u8] = include_bytes!("../../../assets/app-icon/hicolor/256x256/apps/ai.storyteller.pdfcraft.png");
+// His own artwork: the same drawing the exe and the installer carry, so the window, the taskbar, Alt-Tab and the
+// file in Explorer all show one icon.
+const APP_ICON_PNG: &[u8] = include_bytes!("../../../assets/app-icon/mero-256.png");
 
 #[cfg(target_os = "macos")]
 const NIGHTLY_APP_ICON_PNG: &[u8] = include_bytes!("../../../assets/app-icon/pdfcraft-nightly-1024.png");
