@@ -230,7 +230,16 @@ impl<'a> SnapshotTool<'a> {
             self.drag.cancel();
             return;
         };
-        let Some((page, rect)) = self.drag.release(2.0 * scale) else { return };
+        let Some((page, rect)) = self.drag.release(2.0 * scale) else {
+            // A click that drew no rectangle with Snapshot active copies the whole page, which is the one-click
+            // capture beside the draggable area. A click off the paper copies nothing.
+            if let Some(placed) = page_under(&self.placed, pos)
+                && let Some(size) = self.sizes.iter().find(|(p, _)| *p == placed.page).map(|(_, s)| *s)
+            {
+                self.done = Some((placed.page, [0.0, 0.0, size.0, size.1]));
+            }
+            return;
+        };
         let Some(placed) = self.placed.iter().find(|p| p.page == page) else { return };
         let Some(size) = self.sizes.iter().find(|(p, _)| *p == page).map(|(_, s)| *s) else { return };
         let xf = PageXform::of(placed, self.rotation, size);
@@ -698,6 +707,27 @@ mod grip_tests {
     #[test]
     fn a_grip_drag_at_two_hundred_percent_resizes_and_copies_the_area() {
         grip_drag_across_passes(2.0);
+    }
+
+    /// A click with Snapshot active, no rectangle drawn at all, copies the whole page: the one-click capture beside
+    /// the draggable area.
+    #[test]
+    fn a_click_with_no_drag_copies_the_whole_page() {
+        use craft::pages::ui::PlacedPage;
+        let placed = [PlacedPage::new(0, Rect::from_min_max(pos2(100.0, 50.0), pos2(712.0, 842.0)), 1.0, (0.0, 792.0))];
+        let size = |_: usize| (612.0, 792.0);
+        let mut drag = PageBoxDrag::default();
+        let mut area: Option<(usize, [f32; 4])> = None;
+        let mut gesture: Option<AreaGesture> = None;
+        let at = pos2(300.0, 400.0);
+        let result = {
+            let mut tool = SnapshotTool::new(&mut drag, &placed, 0, size, &mut area, &mut gesture);
+            assert!(!tool.press_at(at), "a press on bare page is not the kept area's");
+            tool.drag_to(at);
+            tool.release_at(at);
+            tool.take_result()
+        };
+        assert_eq!(result, Some((0, [0.0, 0.0, 612.0, 792.0])), "a click copies the whole page");
     }
 
     /// A grip dragged onto its opposite side stops at the minimum size instead of collapsing the area.
