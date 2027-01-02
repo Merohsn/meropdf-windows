@@ -168,9 +168,9 @@ impl<'a> SnapshotTool<'a> {
     }
 
     /// The press that is not the kept area's starts a new rectangle on the page under the pointer.
-    fn start_rectangle(&mut self, pointer: &ToolPointer) -> ToolAction {
-        match page_under(&self.placed, pointer.pos) {
-            Some(placed) if self.drag.press(placed, pointer.pos) => ToolAction::Claimed,
+    fn start_rectangle(&mut self, pos: Pos2) -> ToolAction {
+        match page_under(&self.placed, pos) {
+            Some(placed) if self.drag.press(placed, pos) => ToolAction::Claimed,
             _ => ToolAction::Ignored,
         }
     }
@@ -255,7 +255,7 @@ impl<'a> SnapshotTool<'a> {
 
 impl CanvasTool for SnapshotTool<'_> {
     fn press(&mut self, pointer: &ToolPointer, _cx: &mut ToolContext<'_>) -> ToolAction {
-        if self.press_at(pointer.pos) { ToolAction::Claimed } else { self.start_rectangle(pointer) }
+        if self.press_at(pointer.pos) { ToolAction::Claimed } else { self.start_rectangle(pointer.pos) }
     }
 
     fn drag(&mut self, pointer: &ToolPointer, _cx: &mut ToolContext<'_>) {
@@ -723,6 +723,8 @@ mod grip_tests {
         let result = {
             let mut tool = SnapshotTool::new(&mut drag, &placed, 0, size, &mut area, &mut gesture);
             assert!(!tool.press_at(at), "a press on bare page is not the kept area's");
+            // The tool's own press starts the rectangle after `press_at` declines it, as the canvas tool does.
+            assert!(matches!(tool.start_rectangle(at), ToolAction::Claimed), "the page takes the press");
             tool.drag_to(at);
             tool.release_at(at);
             tool.take_result()
